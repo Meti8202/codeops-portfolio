@@ -1,0 +1,183 @@
+@baseUrl = http://127.0.0.1:8000/api/v1
+
+### 1. Create dish — missing required fields
+POST {{baseUrl}}/dishes
+Content-Type: application/json
+Accept: application/json
+
+{
+  "price": 15000
+}
+
+### 2. Create dish — negative price
+POST {{baseUrl}}/dishes
+Content-Type: application/json
+Accept: application/json
+
+{
+  "name": "Invalid Dish",
+  "restaurant": "Kategna",
+  "price": -500,
+  "is_fasting": false,
+  "area": "Bole"
+}
+
+### 3. Create dish — zero price
+POST {{baseUrl}}/dishes
+Content-Type: application/json
+Accept: application/json
+
+{
+  "name": "Free Dish",
+  "restaurant": "Kategna",
+  "price": 0,
+  "is_fasting": false,
+  "area": "Bole"
+}
+
+### 4. Create dish — invalid delivery area
+POST {{baseUrl}}/dishes
+Content-Type: application/json
+Accept: application/json
+
+{
+  "name": "Invalid Area Dish",
+  "restaurant": "Kategna",
+  "price": 15000,
+  "is_fasting": false,
+  "area": "Sululta"
+}
+
+### 5. Create dish — price is not an integer
+POST {{baseUrl}}/dishes
+Content-Type: application/json
+Accept: application/json
+
+{
+  "name": "Decimal Price Dish",
+  "restaurant": "Kategna",
+  "price": 150.50,
+  "is_fasting": false,
+  "area": "Bole"
+}
+
+### 6. Update dish — invalid price
+PATCH {{baseUrl}}/dishes/1
+Content-Type: application/json
+Accept: application/json
+
+{
+  "price": -100
+}
+
+### 7. Update dish — invalid fasting value
+PATCH {{baseUrl}}/dishes/1
+Content-Type: application/json
+Accept: application/json
+
+{
+  "is_fasting": "sometimes"
+}
+
+### 8. Create restaurant — missing required fields
+POST {{baseUrl}}/restaurants
+Content-Type: application/json
+Accept: application/json
+
+{}
+
+### 9. Create restaurant — invalid area
+POST {{baseUrl}}/restaurants
+Content-Type: application/json
+Accept: application/json
+
+{
+  "name": "Test Restaurant",
+  "area": "Sululta",
+  "phone": "0911234567"
+}
+
+### 10. Create restaurant — invalid phone
+POST {{baseUrl}}/restaurants
+Content-Type: application/json
+Accept: application/json
+
+{
+  "name": "Test Restaurant",
+  "area": "Bole",
+  "phone": "12345"
+}
+
+### 11. Update restaurant — invalid phone
+PATCH {{baseUrl}}/restaurants/kategna
+Content-Type: application/json
+Accept: application/json
+
+{
+  "phone": "12345"
+}
+
+### 12. Update restaurant — invalid area
+PATCH {{baseUrl}}/restaurants/kategna
+Content-Type: application/json
+Accept: application/json
+
+{
+  "area": "Sululta"
+}
+
+### 13. Create order — missing required fields
+POST {{baseUrl}}/orders
+Content-Type: application/json
+Accept: application/json
+
+{}
+
+### 14. Create order — invalid delivery area
+POST {{baseUrl}}/orders
+Content-Type: application/json
+Accept: application/json
+
+{
+  "area": "Sululta",
+  "phone": "0911234567",
+  "items": [
+    {
+      "dish_id": 1,
+      "quantity": 2
+    }
+  ]
+}
+
+### 15. Create order — invalid phone number
+POST {{baseUrl}}/orders
+Content-Type: application/json
+Accept: application/json
+
+{
+  "area": "Bole",
+  "phone": "12345",
+  "items": [
+    {
+      "dish_id": 1,
+      "quantity": 2
+    }
+  ]
+}
+
+### 16. Create order — nonexistent dish
+POST {{baseUrl}}/orders
+Content-Type: application/json
+Accept: application/json
+
+{
+  "area": "Bole",
+  "phone": "0911234567",
+  "items": [
+    {
+      "dish_id": 999999,
+      "quantity": 2
+    }
+  ]
+}
+```
