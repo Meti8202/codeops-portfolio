@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -34,27 +35,35 @@ class Dish extends Model
         return $this->belongsTo(Restaurant::class);
     }
 
-    public function scopeInArea($query, ?string $area)
+    public function scopeInArea(Builder $query, string $area): Builder
     {
-        return $query->when(
-            $area,
-            fn($q) => $q->where('area', $area)
-        );
+        return $query->where('area', $area);
     }
 
-    public function scopeUnder($query, ?int $santim)
+    public function scopeMaxPrice(Builder $query, int $santim): Builder
     {
-        return $query->when(
-            $santim !== null,
-            fn($q) => $q->where('price', '<=', $santim)
-        );
+        return $query->where('price', '<=', $santim);
     }
 
-    public function scopeFasting($query, bool $only)
+    public function scopeFastingOnly(Builder $query): Builder
     {
-        return $query->when(
-            $only,
-            fn($q) => $q->where('is_fasting', true)
-        );
+        return $query->where('is_fasting', true);
+    }
+
+    public function scopeFilter(Builder $query, array $filters): Builder
+    {
+        return $query
+            ->when(
+                ! empty($filters['area']),
+                fn(Builder $query) => $query->inArea($filters['area'])
+            )
+            ->when(
+                isset($filters['max_price']),
+                fn(Builder $query) => $query->maxPrice($filters['max_price'])
+            )
+            ->when(
+                ! empty($filters['fasting']),
+                fn(Builder $query) => $query->fastingOnly()
+            );
     }
 }
