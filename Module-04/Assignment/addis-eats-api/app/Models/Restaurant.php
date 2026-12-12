@@ -19,11 +19,7 @@ class Restaurant extends Model
 
     public function dishes(): HasMany
     {
-        return $this->hasMany(
-            Dish::class,
-            'restaurant',
-            'name'
-        );
+        return $this->hasMany(Dish::class);
     }
 
     public function getRouteKeyName(): string

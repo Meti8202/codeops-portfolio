@@ -13,6 +13,7 @@ class Dish extends Model
     protected $fillable = [
         'name',
         'restaurant',
+        'restaurant_id',
         'price',
         'cost_price',
         'is_fasting',
@@ -28,13 +29,9 @@ class Dish extends Model
         ];
     }
 
-    public function restaurantDetails(): BelongsTo
+    public function restaurant(): BelongsTo
     {
-        return $this->belongsTo(
-            Restaurant::class,
-            'restaurant',
-            'name'
-        );
+        return $this->belongsTo(Restaurant::class);
     }
 
     public function scopeInArea($query, ?string $area)
