@@ -1,5 +1,6 @@
 <?php
 
+use App\Exceptions\OutsideZoneException;
 use App\Http\Responses\ApiResponse;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -69,6 +70,19 @@ return Application::configure(basePath: dirname(__DIR__))
                 'method_not_allowed',
                 'The HTTP method is not allowed for this route.',
                 405
+            );
+        });
+
+        $exceptions->render(function (OutsideZoneException $e, Request $request) {
+            if (! $request->is('api/*')) {
+                return null;
+            }
+
+            return ApiResponse::error(
+                'outside_delivery_zone',
+                $e->getMessage(),
+                422,
+                ['area' => $e->area]
             );
         });
 
