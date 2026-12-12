@@ -3,22 +3,24 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\V1\IndexDishRequest;
+use App\Http\Requests\V1\StoreDishRequest;
+use App\Http\Requests\V1\UpdateDishRequest;
 use App\Http\Resources\DishResource;
 use App\Http\Responses\ApiResponse;
 use App\Models\Dish;
-use Illuminate\Http\Request;
-use App\Http\Requests\V1\StoreDishRequest;
-use App\Http\Requests\V1\UpdateDishRequest;
 
 class DishController extends Controller
 {
     private const SORTABLE = ['name', 'price', 'created_at'];
-    private const PER_PAGE_DEFAULT = 15;
-    private const PER_PAGE_MAX = 100;
 
-    public function index(Request $request)
+    private const PER_PAGE_DEFAULT = 15;
+
+    public function index(IndexDishRequest $request)
     {
-        $sort = $request->string('sort', 'price')->toString();
+        $validated = $request->validated();
+
+        $sort = $validated['sort'] ?? 'price';
         $direction = str_starts_with($sort, '-') ? 'desc' : 'asc';
         $column = ltrim($sort, '-');
 
@@ -26,18 +28,17 @@ class DishController extends Controller
             $column = 'price';
         }
 
-        $perPage = min(
-            $request->integer('per_page', self::PER_PAGE_DEFAULT) ?: self::PER_PAGE_DEFAULT,
-            self::PER_PAGE_MAX,
-        );
+        $perPage = $validated['per_page'] ?? self::PER_PAGE_DEFAULT;
 
         $dishes = Dish::query()
-            ->inArea($request->query('area'))
-            ->under($request->integer('max_price'))
-            ->fasting($request->boolean('fasting'))
+            ->filter($request->filters())
             ->when(
-                $request->filled('q'),
-                fn($q) => $q->where('name', 'like', '%' . $request->query('q') . '%')
+                ! empty($validated['q']),
+                fn($query) => $query->where(
+                    'name',
+                    'like',
+                    '%' . $validated['q'] . '%'
+                )
             )
             ->orderBy($column, $direction)
             ->paginate($perPage)
@@ -49,12 +50,17 @@ class DishController extends Controller
     public function store(StoreDishRequest $request)
     {
         $dish = Dish::create($request->validated());
-        return ApiResponse::created(new DishResource($dish), route('v1.dishes.show', $dish));
+
+        return ApiResponse::created(
+            new DishResource($dish),
+            route('v1.dishes.show', $dish)
+        );
     }
 
     public function update(UpdateDishRequest $request, Dish $dish)
     {
         $dish->update($request->validated());
+
         return ApiResponse::ok(new DishResource($dish));
     }
 
@@ -62,7 +68,6 @@ class DishController extends Controller
     {
         return ApiResponse::ok(new DishResource($dish));
     }
-
 
     public function destroy(Dish $dish)
     {
