@@ -12,6 +12,21 @@ class UpdateDishRequest extends FormRequest
           return true;
      }
 
+     protected function prepareForValidation(): void
+     {
+          $data = [];
+
+          foreach (['name', 'restaurant', 'area'] as $field) {
+               if (is_string($this->input($field))) {
+                    $data[$field] = trim($this->input($field));
+               }
+          }
+
+          if ($data !== []) {
+               $this->merge($data);
+          }
+     }
+
      public function rules(): array
      {
           return [
@@ -19,7 +34,16 @@ class UpdateDishRequest extends FormRequest
                'restaurant' => ['sometimes', 'required', 'string', 'max:120'],
                'price' => ['sometimes', 'required', 'integer', 'min:1', 'max:1000000'],
                'is_fasting' => ['sometimes', 'required', 'boolean'],
-               'area' => ['sometimes', 'required', Rule::in(config('addiseats.zones', ['Bole', 'Kazanchis', 'Piassa', 'Megenagna']))],
+               'area' => [
+                    'sometimes',
+                    'required',
+                    Rule::in(config('addiseats.zones', [
+                         'Bole',
+                         'Kazanchis',
+                         'Piassa',
+                         'Megenagna',
+                    ])),
+               ],
           ];
      }
 }
