@@ -24,24 +24,71 @@ return Application::configure(basePath: dirname(__DIR__))
     })
     ->withExceptions(function (Exceptions $exceptions) {
         $exceptions->render(function (ValidationException $e, Request $request) {
-            return ApiResponse::error('validation_failed', 'The given data was invalid.', 422, $e->errors());
+            if (! $request->is('api/*')) {
+                return null;
+            }
+
+            return ApiResponse::error(
+                'validation_failed',
+                'The given data was invalid.',
+                422,
+                $e->errors()
+            );
         });
 
         $exceptions->render(function (ModelNotFoundException $e, Request $request) {
-            return ApiResponse::error('not_found', 'The requested resource does not exist.', 404);
+            if (! $request->is('api/*')) {
+                return null;
+            }
+
+            return ApiResponse::error(
+                'not_found',
+                'The requested resource does not exist.',
+                404
+            );
         });
 
         $exceptions->render(function (NotFoundHttpException $e, Request $request) {
-            return ApiResponse::error('route_not_found', 'The requested route does not exist.', 404);
+            if (! $request->is('api/*')) {
+                return null;
+            }
+
+            return ApiResponse::error(
+                'route_not_found',
+                'The requested route does not exist.',
+                404
+            );
         });
 
         $exceptions->render(function (MethodNotAllowedHttpException $e, Request $request) {
-            return ApiResponse::error('method_not_allowed', 'The HTTP method is not allowed for this route.', 405);
+            if (! $request->is('api/*')) {
+                return null;
+            }
+
+            return ApiResponse::error(
+                'method_not_allowed',
+                'The HTTP method is not allowed for this route.',
+                405
+            );
         });
 
         $exceptions->render(function (Throwable $e, Request $request) {
+            if (! $request->is('api/*')) {
+                return null;
+            }
+
             $ref = Str::random(8);
-            Log::error($e->getMessage(), ['ref' => $ref, 'exception' => $e]);
-            return ApiResponse::error('server_error', 'Something went wrong.', 500, ['ref' => $ref]);
+
+            Log::error($e->getMessage(), [
+                'ref' => $ref,
+                'exception' => $e,
+            ]);
+
+            return ApiResponse::error(
+                'server_error',
+                'Something went wrong.',
+                500,
+                ['ref' => $ref]
+            );
         });
     })->create();
