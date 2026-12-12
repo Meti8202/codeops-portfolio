@@ -9,6 +9,7 @@ use App\Http\Requests\V1\UpdateDishRequest;
 use App\Http\Resources\DishResource;
 use App\Http\Responses\ApiResponse;
 use App\Models\Dish;
+use App\Models\Restaurant;
 
 class DishController extends Controller
 {
@@ -49,7 +50,13 @@ class DishController extends Controller
 
     public function store(StoreDishRequest $request)
     {
-        $dish = Dish::create($request->validated());
+        $validated = $request->validated();
+
+        $restaurant = Restaurant::query()
+            ->where('name', $validated['restaurant'])
+            ->firstOrFail();
+
+        $dish = $restaurant->dishes()->create($validated);
 
         return ApiResponse::created(
             new DishResource($dish),
