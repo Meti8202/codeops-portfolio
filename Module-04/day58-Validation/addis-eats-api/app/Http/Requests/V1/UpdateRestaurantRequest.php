@@ -13,6 +13,29 @@ class UpdateRestaurantRequest extends FormRequest
           return true;
      }
 
+     protected function prepareForValidation(): void
+     {
+          $data = [];
+
+          if (is_string($this->input('phone'))) {
+               $phone = preg_replace('/\s+/', '', $this->input('phone'));
+
+               if (str_starts_with($phone, '+251')) {
+                    $phone = '0' . substr($phone, 4);
+               }
+
+               $data['phone'] = $phone;
+          }
+
+          if (is_string($this->input('area'))) {
+               $data['area'] = trim($this->input('area'));
+          }
+
+          if ($data !== []) {
+               $this->merge($data);
+          }
+     }
+
      public function rules(): array
      {
           return [
@@ -22,10 +45,25 @@ class UpdateRestaurantRequest extends FormRequest
                     'required',
                     'string',
                     'alpha_dash',
-                    Rule::unique('restaurants', 'slug')->ignore($this->route('restaurant'))
+                    Rule::unique('restaurants', 'slug')
+                         ->ignore($this->route('restaurant')),
                ],
-               'area' => ['sometimes', 'required', Rule::in(config('addiseats.zones', ['Bole', 'Kazanchis', 'Piassa', 'Megenagna']))],
-               'phone' => ['sometimes', 'nullable', 'string', new TeleBirrNumber()],
+               'area' => [
+                    'sometimes',
+                    'required',
+                    Rule::in(config('addiseats.zones', [
+                         'Bole',
+                         'Kazanchis',
+                         'Piassa',
+                         'Megenagna',
+                    ])),
+               ],
+               'phone' => [
+                    'sometimes',
+                    'nullable',
+                    'string',
+                    new TeleBirrNumber(),
+               ],
           ];
      }
 }
