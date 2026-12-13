@@ -62,8 +62,8 @@ class Dish extends Model
                 fn(Builder $query) => $query->maxPrice($filters['max_price'])
             )
             ->when(
-                ! empty($filters['fasting']),
-                fn(Builder $query) => $query->fastingOnly()
+                array_key_exists('fasting', $filters),
+                fn(Builder $query) => $query->where('is_fasting', (bool) $filters['fasting'])
             );
     }
 }
