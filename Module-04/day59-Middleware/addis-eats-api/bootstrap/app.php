@@ -1,17 +1,23 @@
 <?php
 
 use App\Exceptions\OutsideZoneException;
+use App\Http\Middleware\ForceJsonResponse;
+use App\Http\Middleware\LogApiRequest;
+use App\Http\Middleware\RequestId;
+use App\Http\Middleware\ResponseTime;
 use App\Http\Responses\ApiResponse;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
-use Illuminate\Database\Eloquent\ModelNotFoundException;
-use Illuminate\Validation\ValidationException;
-use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
-use Symfony\Component\HttpKernel\Exception\MethodNotAllowedHttpException;
+use Illuminate\Http\Exceptions\ThrottleRequestsException;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
-use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
+use Symfony\Component\HttpKernel\Exception\MethodNotAllowedHttpException;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -21,7 +27,17 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware) {
-        //
+        $middleware->append(RequestId::class);
+
+        $middleware->api(
+            prepend: [
+                ForceJsonResponse::class,
+            ],
+            append: [
+                ResponseTime::class,
+                LogApiRequest::class,
+            ]
+        );
     })
     ->withExceptions(function (Exceptions $exceptions) {
         $exceptions->render(function (ValidationException $e, Request $request) {
@@ -34,6 +50,21 @@ return Application::configure(basePath: dirname(__DIR__))
                 'The given data was invalid.',
                 422,
                 $e->errors()
+            );
+        });
+
+        $exceptions->render(function (ThrottleRequestsException $e, Request $request) {
+            if (! $request->is('api/*')) {
+                return null;
+            }
+
+            return ApiResponse::error(
+                'rate_limited',
+                'Too many requests. Please try again later.',
+                429,
+                [
+                    'retry_after' => $e->getHeaders()['Retry-After'] ?? null,
+                ]
             );
         });
 
@@ -86,12 +117,25 @@ return Application::configure(basePath: dirname(__DIR__))
             );
         });
 
+        $exceptions->render(function (HttpExceptionInterface $e, Request $request) {
+            if (! $request->is('api/*')) {
+                return null;
+            }
+
+            return ApiResponse::error(
+                'http_error',
+                'The request could not be completed.',
+                $e->getStatusCode()
+            );
+        });
+
         $exceptions->render(function (Throwable $e, Request $request) {
             if (! $request->is('api/*')) {
                 return null;
             }
 
-            $ref = Str::random(8);
+            $ref = $request->attributes->get('request_id')
+                ?? Str::random(8);
 
             Log::error($e->getMessage(), [
                 'ref' => $ref,
@@ -105,4 +149,5 @@ return Application::configure(basePath: dirname(__DIR__))
                 ['ref' => $ref]
             );
         });
-    })->create();
+    })
+    ->create();
