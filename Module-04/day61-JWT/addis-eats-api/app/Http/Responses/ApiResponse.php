@@ -3,6 +3,7 @@
 namespace App\Http\Responses;
 
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Response;
 
 class ApiResponse
 {
@@ -36,7 +37,7 @@ class ApiResponse
         ], $status);
     }
 
-    public static function noContent(): \Illuminate\Http\Response
+    public static function noContent(): Response
     {
         return response()->noContent();
     }

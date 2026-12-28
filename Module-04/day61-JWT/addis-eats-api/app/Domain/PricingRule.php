@@ -6,5 +6,5 @@ namespace App\Domain;
 
 interface PricingRule
 {
-     public function feeFor(string $area): int;
+    public function feeFor(string $area): int;
 }

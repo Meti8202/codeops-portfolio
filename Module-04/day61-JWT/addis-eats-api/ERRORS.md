@@ -25,6 +25,13 @@ Every API error uses this envelope:
 | `server_error` | 500 | Unexpected server failure. | An unhandled exception occurs. `meta.ref` contains the request reference for log correlation. |
 | `http_error` | Varies | Other HTTP exception. | A framework HTTP exception not covered by a more specific handler. |
 
+| HTTP Status | Error Code | Description |
+|---|---|---|
+| 401 | `unauthenticated` | Authentication is required or the supplied token is invalid. |
+| 422 | `validation_failed` | The submitted data failed validation or login credentials were incorrect. |
+| 429 | `rate_limited` | The request limit has been exceeded. |
+
+
 ## Client handling
 
 Clients should branch on `error.code`, never on `error.message`. Codes are stable API identifiers and should not be translated. Messages are for people, may change, and may be localized. Validation errors should be presented beside the relevant fields. A 429 response should respect `Retry-After` when present.

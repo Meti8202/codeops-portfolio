@@ -64,3 +64,57 @@ All API errors use the envelope documented in [ERRORS.md](ERRORS.md). Client beh
 ## Request tracing
 
 The `RequestId` middleware accepts a valid incoming `X-Request-Id` or generates a UUID, then returns it in the response header. `LogApiRequest` writes a structured record containing request ID, method, path, status, duration and user ID when available. Sensitive data and complete payloads are not logged.
+
+
+
+## Authentication
+
+The API uses Laravel Sanctum for token-based authentication.
+
+### Authentication endpoints
+
+| Method | Endpoint | Authentication | Description |
+|---|---|---|---|
+| POST | `/api/v1/auth/register` | Public | Register a user and issue an access token |
+| POST | `/api/v1/auth/login` | Public | Authenticate a user and issue an access token |
+| GET | `/api/v1/auth/me` | Required | Return the authenticated user's profile |
+| POST | `/api/v1/auth/refresh` | Required | Revoke the current token and issue a replacement |
+| POST | `/api/v1/auth/logout` | Required | Revoke the current access token |
+
+### Token behavior
+
+- Tokens are issued using Laravel Sanctum.
+- Tokens are stored as hashes in the `personal_access_tokens` table.
+- The plain-text token is returned only when it is created.
+- Tokens expire after one hour.
+- Only one active token named `api` is maintained per user when logging in.
+- Refreshing a token revokes the current token and issues a replacement.
+- Logging out revokes the current token.
+
+**Note:** These are Sanctum personal access tokens, not JWTs. The refresh endpoint performs token rotation; it is not a separate refresh-token implementation.
+
+### Registration requirements
+
+- `name`: required string.
+- `email`: required valid email address and unique.
+- `telebirr_number`: required Ethiopian mobile number in `09XXXXXXXX` format and unique.
+- `password`: required, minimum 8 characters, and must be confirmed.
+
+### Security and rate limiting
+
+- Registration, login, and refresh are limited to 5 requests per minute per IP address.
+- Failed login attempts return the same credentials error message.
+- Failed authentication attempts are logged with the email address, never the password.
+- Protected endpoints require a valid Sanctum bearer token.
+- User responses exclude password and remember-token fields.
+
+### Protected resources
+
+The following operations require authentication:
+
+- Viewing the authenticated user's orders.
+- Creating and viewing the user's orders.
+- Creating, updating, and deleting dishes.
+- Creating, updating, and deleting restaurants.
+- Creating dishes under a restaurant.
+- Viewing the authenticated user's profile.

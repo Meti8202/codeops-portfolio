@@ -6,8 +6,8 @@ namespace App\Domain;
 
 class FreeDeliveryRule implements PricingRule
 {
-     public function feeFor(string $area): int
-     {
-          return 0;
-     }
+    public function feeFor(string $area): int
+    {
+        return 0;
+    }
 }

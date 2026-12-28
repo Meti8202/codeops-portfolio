@@ -15,7 +15,7 @@ The request travels through middleware before reaching the route action. Respons
 | 7 | ResponseTime | API group, response phase | Adds the `X-Response-Time` header. |
 | 8 | LogApiRequest | API group, terminable | Writes one structured API request log record after response handling. |
 
-Authentication and authorization are future pipeline additions and are not described as active middleware in this Day 60 version.
+Authentication is active on protected routes through `auth:sanctum`. The authentication limiter protects registration, login and refresh. Authorization policies are a separate concern and are developed in Day 62.
 
 ## Named write limiter
 
@@ -38,3 +38,16 @@ The `api` channel writes JSON-formatted daily log files and retains 14 days. Eac
 - `order.placed` is logged at `info` after the order transaction succeeds.
 - `dish.updated` is logged at `notice` after the dish update succeeds.
 - `payment.retry` is not emitted because this project version has no payment retry workflow. Do not create a fabricated event just to populate a log.
+
+
+
+## Authentication Pipeline
+
+1. The client submits registration or login credentials.
+2. The auth rate limiter checks the request limit.
+3. FormRequest validates the submitted data.
+4. The controller creates or verifies the user.
+5. Sanctum issues a personal access token.
+6. The API returns the user data and plain-text access token.
+7. Protected requests provide the token through the Authorization bearer header.
+8. Sanctum authenticates the request before the controller executes.

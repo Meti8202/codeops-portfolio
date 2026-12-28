@@ -21,7 +21,7 @@ class UpdateRestaurantRequest extends FormRequest
             $phone = preg_replace('/\s+/', '', $this->input('phone'));
 
             if (str_starts_with($phone, '+251')) {
-                $phone = '0' . substr($phone, 4);
+                $phone = '0'.substr($phone, 4);
             }
 
             $data['phone'] = $phone;
@@ -62,7 +62,7 @@ class UpdateRestaurantRequest extends FormRequest
                 'sometimes',
                 'nullable',
                 'string',
-                new TeleBirrNumber(),
+                new TeleBirrNumber,
             ],
         ];
     }

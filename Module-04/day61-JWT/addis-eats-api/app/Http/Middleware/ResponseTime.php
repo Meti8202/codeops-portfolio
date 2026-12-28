@@ -8,19 +8,19 @@ use Symfony\Component\HttpFoundation\Response;
 
 class ResponseTime
 {
-     public function handle(Request $request, Closure $next): Response
-     {
-          $start = microtime(true);
+    public function handle(Request $request, Closure $next): Response
+    {
+        $start = microtime(true);
 
-          $response = $next($request);
+        $response = $next($request);
 
-          $milliseconds = (microtime(true) - $start) * 1000;
+        $milliseconds = (microtime(true) - $start) * 1000;
 
-          $response->headers->set(
-               'X-Response-Time',
-               round($milliseconds, 2) . 'ms'
-          );
+        $response->headers->set(
+            'X-Response-Time',
+            round($milliseconds, 2).'ms'
+        );
 
-          return $response;
-     }
+        return $response;
+    }
 }

@@ -6,8 +6,8 @@ namespace App\Support;
 
 trait FormatsEtb
 {
-     public function toEtb(int $santim): string
-     {
-          return number_format($santim / 100, 2) . ' ETB';
-     }
+    public function toEtb(int $santim): string
+    {
+        return number_format($santim / 100, 2).' ETB';
+    }
 }

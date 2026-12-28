@@ -21,7 +21,7 @@ class StoreRestaurantRequest extends FormRequest
             $phone = preg_replace('/\s+/', '', $phone);
 
             if (str_starts_with($phone, '+251')) {
-                $phone = '0' . substr($phone, 4);
+                $phone = '0'.substr($phone, 4);
             }
         }
 
@@ -47,7 +47,7 @@ class StoreRestaurantRequest extends FormRequest
                     'Megenagna',
                 ])),
             ],
-            'phone' => ['nullable', 'string', new TeleBirrNumber()],
+            'phone' => ['nullable', 'string', new TeleBirrNumber],
         ];
     }
 

@@ -6,14 +6,14 @@ namespace App\Domain;
 
 class PromoRule implements PricingRule
 {
-     public function __construct(
-          private readonly PricingRule $deliveryRule,
-     ) {}
+    public function __construct(
+        private readonly PricingRule $deliveryRule,
+    ) {}
 
-     public function feeFor(string $area): int
-     {
-          $baseFee = $this->deliveryRule->feeFor($area);
+    public function feeFor(string $area): int
+    {
+        $baseFee = $this->deliveryRule->feeFor($area);
 
-          return (int) round($baseFee * 0.9);
-     }
+        return (int) round($baseFee * 0.9);
+    }
 }

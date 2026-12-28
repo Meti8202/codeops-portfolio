@@ -20,7 +20,7 @@ class StoreOrderRequest extends FormRequest
         $phone = preg_replace('/\s+/', '', (string) $this->input('phone'));
 
         if (str_starts_with($phone, '+251')) {
-            $phone = '0' . substr($phone, 4);
+            $phone = '0'.substr($phone, 4);
         }
 
         $this->merge([
@@ -40,7 +40,7 @@ class StoreOrderRequest extends FormRequest
                     'Megenagna',
                 ])),
             ],
-            'phone' => ['required', 'string', new TeleBirrNumber()],
+            'phone' => ['required', 'string', new TeleBirrNumber],
             'items' => ['required', 'array', 'min:1', 'max:30'],
             'items.*.dish_id' => ['required', 'integer', 'exists:dishes,id'],
             'items.*.quantity' => ['required', 'integer', 'between:1,50'],

@@ -3,12 +3,12 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\V1\StoreDishRequest;
+use App\Http\Requests\V1\UpdateDishRequest;
 use App\Http\Resources\DishResource;
 use App\Http\Responses\ApiResponse;
 use App\Models\Dish;
 use Illuminate\Http\Request;
-use App\Http\Requests\V1\StoreDishRequest;
-use App\Http\Requests\V1\UpdateDishRequest;
 use Illuminate\Support\Facades\Log;
 
 class DishController extends Controller
@@ -23,6 +23,7 @@ class DishController extends Controller
      * List dishes
      *
      * @group Dishes
+     *
      * @queryParam area string Filter by configured delivery area. Example: Bole
      * @queryParam max_price integer Maximum price in santim (inclusive). Example: 25000
      * @queryParam fasting boolean Filter fasting dishes. Example: true
@@ -30,6 +31,7 @@ class DishController extends Controller
      * @queryParam sort string Sort by name, price or created_at; prefix - for descending. Example: -price
      * @queryParam page integer Page number. Example: 1
      * @queryParam per_page integer Results per page; maximum 100. Example: 15
+     *
      * @response 200 {"data":[{"id":1,"name":"Doro Wat","price":25000,"area":"Bole"}],"links":{},"meta":{}}
      */
     public function index(Request $request)
@@ -56,10 +58,10 @@ class DishController extends Controller
             ->fasting($request->boolean('fasting'))
             ->when(
                 $request->filled('q'),
-                fn($q) => $q->where(
+                fn ($q) => $q->where(
                     'name',
                     'like',
-                    '%' . $request->query('q') . '%'
+                    '%'.$request->query('q').'%'
                 )
             )
             ->orderBy($column, $direction)
@@ -73,11 +75,13 @@ class DishController extends Controller
      * Create a dish
      *
      * @group Dishes
+     *
      * @bodyParam name string required Dish name. Example: Doro Wat
      * @bodyParam restaurant string required Restaurant name. Example: Addis Kitchen
      * @bodyParam price integer required Price in santim. Example: 25000
      * @bodyParam is_fasting boolean required Whether the dish is fasting-friendly. Example: false
      * @bodyParam area string required Configured delivery area. Example: Bole
+     *
      * @response 201 {"data":{"id":1,"name":"Doro Wat","price":25000,"area":"Bole"}}
      * @response 422 {"error":{"code":"validation_failed","message":"The given data was invalid.","meta":{}}}
      */
@@ -95,12 +99,15 @@ class DishController extends Controller
      * Update a dish
      *
      * @group Dishes
+     *
      * @urlParam dish integer required Dish ID. Example: 1
+     *
      * @bodyParam name string Dish name. Example: Doro Wat
      * @bodyParam restaurant string Restaurant name. Example: Addis Kitchen
      * @bodyParam price integer Price in santim. Example: 25000
      * @bodyParam is_fasting boolean Whether the dish is fasting-friendly. Example: false
      * @bodyParam area string Configured delivery area. Example: Bole
+     *
      * @response 200 {"data":{"id":1,"name":"Doro Wat","price":25000,"area":"Bole"}}
      * @response 404 {"error":{"code":"not_found","message":"The requested resource does not exist.","meta":{}}}
      */
@@ -119,7 +126,9 @@ class DishController extends Controller
      * Show a dish
      *
      * @group Dishes
+     *
      * @urlParam dish integer required Dish ID. Example: 1
+     *
      * @response 200 {"data":{"id":1,"name":"Doro Wat","price":25000,"area":"Bole"}}
      */
     public function show(Dish $dish)
@@ -131,7 +140,9 @@ class DishController extends Controller
      * Delete a dish
      *
      * @group Dishes
+     *
      * @urlParam dish integer required Dish ID. Example: 1
+     *
      * @response 204
      * @response 404 {"error":{"code":"not_found","message":"The requested resource does not exist.","meta":{}}}
      */

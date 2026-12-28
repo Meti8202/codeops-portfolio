@@ -6,6 +6,7 @@ use App\Http\Middleware\LogApiRequest;
 use App\Http\Middleware\RequestId;
 use App\Http\Middleware\ResponseTime;
 use App\Http\Responses\ApiResponse;
+use Illuminate\Auth\AuthenticationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -21,9 +22,9 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
-        web: __DIR__ . '/../routes/web.php',
-        api: __DIR__ . '/../routes/api.php',
-        commands: __DIR__ . '/../routes/console.php',
+        web: __DIR__.'/../routes/web.php',
+        api: __DIR__.'/../routes/api.php',
+        commands: __DIR__.'/../routes/console.php',
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware) {
@@ -40,7 +41,12 @@ return Application::configure(basePath: dirname(__DIR__))
         );
     })
     ->withExceptions(function (Exceptions $exceptions) {
-        $exceptions->render(function (ValidationException $e, Request $request) {
+
+        // Validation errors
+        $exceptions->render(function (
+            ValidationException $e,
+            Request $request
+        ) {
             if (! $request->is('api/*')) {
                 return null;
             }
@@ -53,7 +59,11 @@ return Application::configure(basePath: dirname(__DIR__))
             );
         });
 
-        $exceptions->render(function (ThrottleRequestsException $e, Request $request) {
+        // Rate limiting errors
+        $exceptions->render(function (
+            ThrottleRequestsException $e,
+            Request $request
+        ) {
             if (! $request->is('api/*')) {
                 return null;
             }
@@ -68,7 +78,27 @@ return Application::configure(basePath: dirname(__DIR__))
             );
         });
 
-        $exceptions->render(function (ModelNotFoundException $e, Request $request) {
+        // Unauthenticated requests
+        $exceptions->render(function (
+            AuthenticationException $exception,
+            Request $request
+        ) {
+            if (! $request->is('api/*')) {
+                return null;
+            }
+
+            return ApiResponse::error(
+                'unauthenticated',
+                'Authentication is required to access this resource.',
+                401
+            );
+        });
+
+        // Missing database models
+        $exceptions->render(function (
+            ModelNotFoundException $e,
+            Request $request
+        ) {
             if (! $request->is('api/*')) {
                 return null;
             }
@@ -80,7 +110,11 @@ return Application::configure(basePath: dirname(__DIR__))
             );
         });
 
-        $exceptions->render(function (NotFoundHttpException $e, Request $request) {
+        // Missing routes
+        $exceptions->render(function (
+            NotFoundHttpException $e,
+            Request $request
+        ) {
             if (! $request->is('api/*')) {
                 return null;
             }
@@ -92,7 +126,11 @@ return Application::configure(basePath: dirname(__DIR__))
             );
         });
 
-        $exceptions->render(function (MethodNotAllowedHttpException $e, Request $request) {
+        // Invalid HTTP methods
+        $exceptions->render(function (
+            MethodNotAllowedHttpException $e,
+            Request $request
+        ) {
             if (! $request->is('api/*')) {
                 return null;
             }
@@ -104,7 +142,11 @@ return Application::configure(basePath: dirname(__DIR__))
             );
         });
 
-        $exceptions->render(function (OutsideZoneException $e, Request $request) {
+        // Orders outside the delivery zone
+        $exceptions->render(function (
+            OutsideZoneException $e,
+            Request $request
+        ) {
             if (! $request->is('api/*')) {
                 return null;
             }
@@ -117,7 +159,11 @@ return Application::configure(basePath: dirname(__DIR__))
             );
         });
 
-        $exceptions->render(function (HttpExceptionInterface $e, Request $request) {
+        // Other HTTP errors
+        $exceptions->render(function (
+            HttpExceptionInterface $e,
+            Request $request
+        ) {
             if (! $request->is('api/*')) {
                 return null;
             }
@@ -129,7 +175,11 @@ return Application::configure(basePath: dirname(__DIR__))
             );
         });
 
-        $exceptions->render(function (Throwable $e, Request $request) {
+        // Unexpected errors — always last
+        $exceptions->render(function (
+            Throwable $e,
+            Request $request
+        ) {
             if (! $request->is('api/*')) {
                 return null;
             }

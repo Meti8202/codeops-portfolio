@@ -41,7 +41,7 @@ class Dish extends Model
     {
         return $query->when(
             $area,
-            fn($q) => $q->where('area', $area)
+            fn ($q) => $q->where('area', $area)
         );
     }
 
@@ -49,7 +49,7 @@ class Dish extends Model
     {
         return $query->when(
             $santim !== null,
-            fn($q) => $q->where('price', '<=', $santim)
+            fn ($q) => $q->where('price', '<=', $santim)
         );
     }
 
@@ -57,7 +57,7 @@ class Dish extends Model
     {
         return $query->when(
             $only,
-            fn($q) => $q->where('is_fasting', true)
+            fn ($q) => $q->where('is_fasting', true)
         );
     }
 }

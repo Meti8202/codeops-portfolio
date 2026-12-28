@@ -2,8 +2,8 @@
 
 namespace App\Http\Controllers\Api\V1;
 
-use App\Http\Controllers\Controller;
 use App\Domain\MenuService;
+use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 
 class MenuController extends Controller
@@ -16,8 +16,10 @@ class MenuController extends Controller
      * Get the affordable menu
      *
      * @group Menu
+     *
      * @queryParam area string Delivery area. Example: Bole
      * @queryParam budget integer Maximum budget in santim. Example: 100000
+     *
      * @response 200 {"data":[]}
      */
     public function index(Request $request)

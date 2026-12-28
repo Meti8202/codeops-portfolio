@@ -6,8 +6,8 @@ namespace App\Exceptions;
 
 class EmptyOrderException extends \DomainException
 {
-     public function __construct()
-     {
-          parent::__construct('The order must contain at least one item.');
-     }
+    public function __construct()
+    {
+        parent::__construct('The order must contain at least one item.');
+    }
 }
