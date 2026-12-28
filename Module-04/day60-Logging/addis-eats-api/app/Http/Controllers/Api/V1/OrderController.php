@@ -10,6 +10,7 @@ use App\Models\Order as EloquentOrder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use App\Http\Requests\V1\StoreOrderRequest;
+use Illuminate\Support\Facades\Log;
 
 class OrderController extends Controller
 {
@@ -24,7 +25,15 @@ class OrderController extends Controller
           private readonly PricingRule $pricingRule,
      ) {}
 
-     public function index(Request $request)
+     /**
+      * List orders
+      *
+      * @group Orders
+      * @queryParam per_page integer Results per page; maximum 100. Example: 15
+      * @queryParam cursor string Opaque cursor returned by the previous page. Example: eyJ...
+      * @response 200 {"data":[{"id":1,"area":"Bole","status":"placed","total":30000}],"next_page_url":null,"prev_page_url":null}
+      */
+    public function index(Request $request)
      {
           $perPage = min(
                $request->integer('per_page', 15) ?: 15,
@@ -40,7 +49,19 @@ class OrderController extends Controller
           return response()->json($orders);
      }
 
-     public function store(StoreOrderRequest $request)
+     /**
+      * Place an order
+      *
+      * @group Orders
+      * @bodyParam area string required Delivery area. Example: Bole
+      * @bodyParam phone string required Customer phone number. Example: 0911223344
+      * @bodyParam items array required At least one item; maximum 30. Example: [{"dish_id":1,"quantity":2}]
+      * @bodyParam items.*.dish_id integer required Existing dish ID. Example: 1
+      * @bodyParam items.*.quantity integer required Quantity from 1 to 50. Example: 2
+      * @response 201 {"id":1,"area":"Bole","status":"placed","total":30000,"items":[]}
+      * @response 422 {"error":{"code":"validation_failed","message":"The given data was invalid.","meta":{}}}
+      */
+    public function store(StoreOrderRequest $request)
      {
           $validated = $request->validated();
 
@@ -82,10 +103,25 @@ class OrderController extends Controller
                return $order;
           });
 
+          // Log only after the transaction succeeds.
+          Log::channel('api')->info('order.placed', [
+               'order_id' => $order->id,
+               'area' => $order->area,
+               'total' => $order->total,
+          ]);
+
           return response()->json($order->load('items.dish'), 201);
      }
 
-     public function show(EloquentOrder $order)
+     /**
+      * Show an order
+      *
+      * @group Orders
+      * @urlParam order integer required Order ID. Example: 1
+      * @response 200 {"id":1,"area":"Bole","status":"placed","total":30000,"items":[]}
+      * @response 404 {"error":{"code":"not_found","message":"The requested resource does not exist.","meta":{}}}
+      */
+    public function show(EloquentOrder $order)
      {
           return response()->json($order->load('items.dish'));
      }

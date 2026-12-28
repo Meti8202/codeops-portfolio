@@ -12,6 +12,14 @@ class MenuController extends Controller
         private readonly MenuService $menu,
     ) {}
 
+    /**
+     * Get the affordable menu
+     *
+     * @group Menu
+     * @queryParam area string Delivery area. Example: Bole
+     * @queryParam budget integer Maximum budget in santim. Example: 100000
+     * @response 200 {"data":[]}
+     */
     public function index(Request $request)
     {
         return $this->menu->affordableIn(

@@ -18,6 +18,20 @@ class RestaurantDishController extends Controller
     private const PER_PAGE_DEFAULT = 15;
     private const PER_PAGE_MAX = 100;
 
+    /**
+     * List dishes for a restaurant
+     *
+     * @group Restaurant dishes
+     * @urlParam restaurant string required Restaurant slug. Example: addis-kitchen
+     * @queryParam area string Filter by delivery area. Example: Bole
+     * @queryParam max_price integer Maximum price in santim (inclusive). Example: 25000
+     * @queryParam fasting boolean Filter fasting dishes. Example: true
+     * @queryParam q string Search dish names. Example: tibs
+     * @queryParam sort string Sort by name, price or created_at; prefix - for descending. Example: price
+     * @queryParam page integer Page number. Example: 1
+     * @queryParam per_page integer Results per page; maximum 100. Example: 15
+     * @response 200 {"data":[{"id":1,"name":"Doro Wat","price":25000,"area":"Bole"}],"links":{},"meta":{}}
+     */
     public function index(Request $request, Restaurant $restaurant)
     {
         $sort = $request->string('sort', 'price')->toString();
@@ -48,6 +62,18 @@ class RestaurantDishController extends Controller
         return DishResource::collection($dishes);
     }
 
+    /**
+     * Create a dish for a restaurant
+     *
+     * @group Restaurant dishes
+     * @urlParam restaurant string required Restaurant slug. Example: addis-kitchen
+     * @bodyParam name string required Dish name. Example: Doro Wat
+     * @bodyParam restaurant string required Restaurant name. Example: Addis Kitchen
+     * @bodyParam price integer required Price in santim. Example: 25000
+     * @bodyParam is_fasting boolean required Whether the dish is fasting-friendly. Example: false
+     * @bodyParam area string required Delivery area. Example: Bole
+     * @response 201 {"data":{"id":1,"name":"Doro Wat","price":25000,"area":"Bole"}}
+     */
     public function store(StoreDishRequest $request, Restaurant $restaurant)
     {
         $validated = $request->validated();

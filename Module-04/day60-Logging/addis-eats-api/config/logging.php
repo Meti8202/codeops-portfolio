@@ -138,11 +138,14 @@ return [
         'api' => [
             'driver' => 'daily',
             'path' => storage_path('logs/api.log'),
-            'level' => env('LOG_LEVEL', 'debug'),
+            'level' => env('LOG_LEVEL', 'info'),
             'days' => 14,
             'replace_placeholders' => true,
             'formatter' => Monolog\Formatter\JsonFormatter::class,
-        ],
+            'formatter_with' => [
+                'appendNewline' => true,
+            ],
+        ], 
 
     ],
 

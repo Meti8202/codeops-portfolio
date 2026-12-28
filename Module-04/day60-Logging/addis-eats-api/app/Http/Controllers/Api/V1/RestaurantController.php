@@ -32,6 +32,17 @@ class RestaurantController extends Controller
         ) ? 'desc' : 'asc';
     }
 
+    /**
+     * List restaurants
+     *
+     * @group Restaurants
+     * @queryParam area string Filter by delivery area. Example: Bole
+     * @queryParam include string Set to dishes to include each restaurant's dishes. Example: dishes
+     * @queryParam sort string Sort by name, area or created_at; prefix - for descending. Example: name
+     * @queryParam page integer Page number. Example: 1
+     * @queryParam per_page integer Results per page; maximum 100. Example: 15
+     * @response 200 {"data":[{"id":1,"name":"Addis Kitchen","slug":"addis-kitchen","area":"Bole","dishes_count":3}],"links":{},"meta":{}}
+     */
     public function index(Request $request)
     {
         $perPage = min(
@@ -59,6 +70,15 @@ class RestaurantController extends Controller
         return RestaurantResource::collection($restaurants);
     }
 
+    /**
+     * Show a restaurant
+     *
+     * @group Restaurants
+     * @urlParam restaurant string required Restaurant slug. Example: addis-kitchen
+     * @queryParam include string Set to dishes to include the restaurant's dishes. Example: dishes
+     * @response 200 {"data":{"id":1,"name":"Addis Kitchen","slug":"addis-kitchen","area":"Bole","dishes_count":3}}
+     * @response 404 {"error":{"code":"not_found","message":"The requested resource does not exist.","meta":{}}}
+     */
     public function show(Request $request, Restaurant $restaurant)
     {
         $restaurant->loadCount('dishes');
@@ -70,6 +90,17 @@ class RestaurantController extends Controller
         return ApiResponse::ok(new RestaurantResource($restaurant));
     }
 
+    /**
+     * Create a restaurant
+     *
+     * @group Restaurants
+     * @bodyParam name string required Restaurant name. Example: Addis Kitchen
+     * @bodyParam slug string required Unique URL slug. Example: addis-kitchen
+     * @bodyParam area string required Delivery area. Example: Bole
+     * @bodyParam phone string Restaurant phone number. Example: 0911223344
+     * @response 201 {"data":{"id":1,"name":"Addis Kitchen","slug":"addis-kitchen","area":"Bole"}}
+     * @response 422 {"error":{"code":"validation_failed","message":"The given data was invalid.","meta":{}}}
+     */
     public function store(StoreRestaurantRequest $request)
     {
         $restaurant = Restaurant::create($request->validated());
@@ -77,6 +108,17 @@ class RestaurantController extends Controller
         return ApiResponse::created(new RestaurantResource($restaurant), route('v1.restaurants.show', $restaurant));
     }
 
+    /**
+     * Update a restaurant
+     *
+     * @group Restaurants
+     * @urlParam restaurant string required Restaurant slug. Example: addis-kitchen
+     * @bodyParam name string Restaurant name. Example: Addis Kitchen
+     * @bodyParam slug string Unique URL slug. Example: addis-kitchen
+     * @bodyParam area string Delivery area. Example: Bole
+     * @bodyParam phone string Restaurant phone number. Example: 0911223344
+     * @response 200 {"data":{"id":1,"name":"Addis Kitchen","slug":"addis-kitchen","area":"Bole"}}
+     */
     public function update(UpdateRestaurantRequest $request, Restaurant $restaurant)
     {
         $restaurant->update($request->validated());
@@ -84,6 +126,13 @@ class RestaurantController extends Controller
         return ApiResponse::ok(new RestaurantResource($restaurant));
     }
 
+    /**
+     * Delete a restaurant
+     *
+     * @group Restaurants
+     * @urlParam restaurant string required Restaurant slug. Example: addis-kitchen
+     * @response 204
+     */
     public function destroy(Restaurant $restaurant)
     {
         $restaurant->delete();

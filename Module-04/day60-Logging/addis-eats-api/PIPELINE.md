@@ -1,55 +1,40 @@
 # Addis Eats API Middleware Pipeline
 
-## Middleware order
+## Request and response flow
 
-| Position | Middleware | Registration | Purpose |
+The request travels through middleware before reaching the route action. Response processing then unwinds back through middleware. `LogApiRequest` is terminable and writes its record after the response has been sent.
+
+| Stage | Middleware / component | Registration | Purpose |
 |---:|---|---|---|
-| 1 | HandleCors | Framework | Handles browser CORS requests. |
-| 2 | RequestId | Global | Generates or reuses a request ID and attaches it to logs and responses. |
-| 3 | ForceJsonResponse | API group, prepended | Forces JSON content negotiation. |
-| 4 | Framework API middleware | API group | Handles the framework's standard API request pipeline. |
-| 5 | throttle:writes | Route | Limits write requests by authenticated user or anonymous IP. |
-| 6 | Authentication | Route, added with Day 61 | Identifies the caller. |
-| 7 | Authorization | Route, added with Day 62 | Checks permissions and ownership. |
-| 8 | ResponseTime | API group | Adds the X-Response-Time header. |
-| 9 | LogApiRequest | API group, terminable | Writes one structured record after the response. |
-| 10 | Controller | Route action | Executes the endpoint. |
+| 1 | HandleCors | Framework | Handles CORS and preflight requests. |
+| 2 | RequestId | Global | Reuses a valid `X-Request-Id` or creates a UUID; attaches it to the request and response. |
+| 3 | ForceJsonResponse | API group, prepended | Enforces JSON API response negotiation. |
+| 4 | Framework API middleware | API group | Runs Laravel's standard API middleware. |
+| 5 | throttle:writes | Selected write routes | Applies the named write rate limiter. |
+| 6 | Route action / controller | Route | Validates input, runs application logic and returns the response. |
+| 7 | ResponseTime | API group, response phase | Adds the `X-Response-Time` header. |
+| 8 | LogApiRequest | API group, terminable | Writes one structured API request log record after response handling. |
+
+Authentication and authorization are future pipeline additions and are not described as active middleware in this Day 60 version.
 
 ## Named write limiter
 
-The `writes` limiter is registered in AppServiceProvider.
-
-- Authenticated users: 30 requests per minute, keyed by user ID.
-- Anonymous callers: 5 requests per minute, keyed by IP address.
-- Exceeding the limit returns HTTP 429 using the API error envelope.
+The `writes` limiter is registered in `AppServiceProvider`. Authenticated users are limited to 30 write requests per minute by user ID; anonymous callers are limited to 5 per minute by IP address. Exceeding the limit returns HTTP 429 with the `rate_limited` error code.
 
 ## Request ID
 
-The RequestId middleware:
-
-- Reuses a valid incoming X-Request-Id.
-- Generates a UUID when one is missing or invalid.
-- Adds the ID to the request attributes.
-- Adds the ID to logging context.
-- Returns the ID in the X-Request-Id response header.
-
-The Day 58 error handler uses the same request ID as the reference for unexpected API errors.
+- Reuses a valid incoming `X-Request-Id`.
+- Generates a UUID when the header is missing or invalid.
+- Stores the ID in request attributes and logging context.
+- Returns the ID in the `X-Request-Id` response header.
+- Unexpected API errors use the same ID as `meta.ref` so the response can be correlated with logs.
 
 ## Structured request logging
 
-LogApiRequest writes one record to the dedicated `api` logging channel.
+The `api` channel writes JSON-formatted daily log files and retains 14 days. Each API request record includes `request_id`, `method`, `path`, `status`, `duration_ms` and `user_id` when available. Credentials, personal data, payment details and complete request payloads are never logged.
 
-Recorded fields:
+## Domain events
 
-- request_id
-- method
-- path
-- status
-- user_id
-- duration_ms
-
-Authentication credentials and request bodies are not logged.
-
-## Response timing
-
-ResponseTime measures the time spent processing the request and returns it in X-Response-Time.
+- `order.placed` is logged at `info` after the order transaction succeeds.
+- `dish.updated` is logged at `notice` after the dish update succeeds.
+- `payment.retry` is not emitted because this project version has no payment retry workflow. Do not create a fabricated event just to populate a log.

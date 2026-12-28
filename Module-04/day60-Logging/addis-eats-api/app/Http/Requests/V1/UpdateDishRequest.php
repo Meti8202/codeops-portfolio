@@ -46,4 +46,30 @@ class UpdateDishRequest extends FormRequest
                ],
           ];
      }
+
+     public function bodyParameters(): array
+     {
+          return [
+               'name' => [
+                    'description' => 'Updated dish name.',
+                    'example' => 'Special Doro Wot',
+               ],
+               'restaurant' => [
+                    'description' => 'Updated restaurant name.',
+                    'example' => 'Addis Kitchen',
+               ],
+               'price' => [
+                    'description' => 'Updated dish price in the smallest currency unit used by the API.',
+                    'example' => 300,
+               ],
+               'is_fasting' => [
+                    'description' => 'Whether the dish is suitable for fasting.',
+                    'example' => true,
+               ],
+               'area' => [
+                    'description' => 'Updated delivery area. Must be one of the configured delivery zones.',
+                    'example' => 'Bole',
+               ],
+          ];
+     }
 }
