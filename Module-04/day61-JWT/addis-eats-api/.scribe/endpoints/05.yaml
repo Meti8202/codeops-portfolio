@@ -1,0 +1,269 @@
+name: 'Restaurant dishes'
+description: ''
+endpoints:
+  -
+    custom: []
+    httpMethods:
+      - GET
+    uri: 'api/v1/restaurants/{restaurant_slug}/dishes'
+    metadata:
+      custom: []
+      groupName: 'Restaurant dishes'
+      groupDescription: ''
+      subgroup: ''
+      subgroupDescription: ''
+      title: 'List dishes for a restaurant'
+      description: ''
+      authenticated: false
+      deprecated: false
+    headers:
+      Content-Type: application/json
+      Accept: application/json
+    urlParameters:
+      restaurant_slug:
+        custom: []
+        name: restaurant_slug
+        description: 'The slug of the restaurant.'
+        required: true
+        example: renner-plc
+        type: string
+        enumValues: []
+        exampleWasSpecified: false
+        nullable: false
+        deprecated: false
+      restaurant:
+        custom: []
+        name: restaurant
+        description: 'Restaurant slug.'
+        required: true
+        example: addis-kitchen
+        type: string
+        enumValues: []
+        exampleWasSpecified: true
+        nullable: false
+        deprecated: false
+    cleanUrlParameters:
+      restaurant_slug: renner-plc
+      restaurant: addis-kitchen
+    queryParameters:
+      area:
+        custom: []
+        name: area
+        description: 'Filter by delivery area.'
+        required: false
+        example: Bole
+        type: string
+        enumValues: []
+        exampleWasSpecified: true
+        nullable: false
+        deprecated: false
+      max_price:
+        custom: []
+        name: max_price
+        description: 'Maximum price in santim (inclusive).'
+        required: false
+        example: 25000
+        type: integer
+        enumValues: []
+        exampleWasSpecified: true
+        nullable: false
+        deprecated: false
+      fasting:
+        custom: []
+        name: fasting
+        description: 'Filter fasting dishes.'
+        required: false
+        example: true
+        type: boolean
+        enumValues: []
+        exampleWasSpecified: true
+        nullable: false
+        deprecated: false
+      q:
+        custom: []
+        name: q
+        description: 'Search dish names.'
+        required: false
+        example: tibs
+        type: string
+        enumValues: []
+        exampleWasSpecified: true
+        nullable: false
+        deprecated: false
+      sort:
+        custom: []
+        name: sort
+        description: 'Sort by name, price or created_at; prefix - for descending.'
+        required: false
+        example: price
+        type: string
+        enumValues: []
+        exampleWasSpecified: true
+        nullable: false
+        deprecated: false
+      page:
+        custom: []
+        name: page
+        description: 'Page number.'
+        required: false
+        example: 1
+        type: integer
+        enumValues: []
+        exampleWasSpecified: true
+        nullable: false
+        deprecated: false
+      per_page:
+        custom: []
+        name: per_page
+        description: 'Results per page; maximum 100.'
+        required: false
+        example: 15
+        type: integer
+        enumValues: []
+        exampleWasSpecified: true
+        nullable: false
+        deprecated: false
+    cleanQueryParameters:
+      area: Bole
+      max_price: 25000
+      fasting: true
+      q: tibs
+      sort: price
+      page: 1
+      per_page: 15
+    bodyParameters: []
+    cleanBodyParameters: []
+    fileParameters: []
+    responses:
+      -
+        custom: []
+        status: 200
+        content: '{"data":[{"id":1,"name":"Doro Wat","price":25000,"area":"Bole"}],"links":{},"meta":{}}'
+        headers: []
+        description: ''
+    responseFields: []
+    auth: []
+    controller: null
+    method: null
+    route: null
+  -
+    custom: []
+    httpMethods:
+      - POST
+    uri: 'api/v1/restaurants/{restaurant_slug}/dishes'
+    metadata:
+      custom: []
+      groupName: 'Restaurant dishes'
+      groupDescription: ''
+      subgroup: ''
+      subgroupDescription: ''
+      title: 'Create a dish for a restaurant'
+      description: ''
+      authenticated: false
+      deprecated: false
+    headers:
+      Content-Type: application/json
+      Accept: application/json
+    urlParameters:
+      restaurant_slug:
+        custom: []
+        name: restaurant_slug
+        description: 'The slug of the restaurant.'
+        required: true
+        example: renner-plc
+        type: string
+        enumValues: []
+        exampleWasSpecified: false
+        nullable: false
+        deprecated: false
+      restaurant:
+        custom: []
+        name: restaurant
+        description: 'Restaurant slug.'
+        required: true
+        example: addis-kitchen
+        type: string
+        enumValues: []
+        exampleWasSpecified: true
+        nullable: false
+        deprecated: false
+    cleanUrlParameters:
+      restaurant_slug: renner-plc
+      restaurant: addis-kitchen
+    queryParameters: []
+    cleanQueryParameters: []
+    bodyParameters:
+      name:
+        custom: []
+        name: name
+        description: 'Dish name.'
+        required: true
+        example: 'Doro Wat'
+        type: string
+        enumValues: []
+        exampleWasSpecified: true
+        nullable: false
+        deprecated: false
+      restaurant:
+        custom: []
+        name: restaurant
+        description: 'Restaurant name.'
+        required: true
+        example: 'Addis Kitchen'
+        type: string
+        enumValues: []
+        exampleWasSpecified: true
+        nullable: false
+        deprecated: false
+      price:
+        custom: []
+        name: price
+        description: 'Price in santim.'
+        required: true
+        example: 25000
+        type: integer
+        enumValues: []
+        exampleWasSpecified: true
+        nullable: false
+        deprecated: false
+      is_fasting:
+        custom: []
+        name: is_fasting
+        description: 'Whether the dish is fasting-friendly.'
+        required: true
+        example: false
+        type: boolean
+        enumValues: []
+        exampleWasSpecified: true
+        nullable: false
+        deprecated: false
+      area:
+        custom: []
+        name: area
+        description: 'Delivery area.'
+        required: true
+        example: Bole
+        type: string
+        enumValues: []
+        exampleWasSpecified: true
+        nullable: false
+        deprecated: false
+    cleanBodyParameters:
+      name: 'Doro Wat'
+      restaurant: 'Addis Kitchen'
+      price: 25000
+      is_fasting: false
+      area: Bole
+    fileParameters: []
+    responses:
+      -
+        custom: []
+        status: 201
+        content: '{"data":{"id":1,"name":"Doro Wat","price":25000,"area":"Bole"}}'
+        headers: []
+        description: ''
+    responseFields: []
+    auth: []
+    controller: null
+    method: null
+    route: null
