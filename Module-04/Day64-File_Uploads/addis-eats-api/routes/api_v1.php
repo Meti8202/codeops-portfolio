@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\DishController;
+use App\Http\Controllers\Api\V1\DishImageController;
 use App\Http\Controllers\Api\V1\MenuController;
 use App\Http\Controllers\Api\V1\OrderController;
 use App\Http\Controllers\Api\V1\OrderStatusController;
@@ -63,6 +64,17 @@ Route::middleware('auth:sanctum')->group(function () {
             ['store', 'update', 'destroy'],
             'throttle:writes'
         );
+
+    // Dish image sub-resource: manager-only through DishPolicy::update.
+    Route::post('/dishes/{dish}/image', [DishImageController::class, 'store'])
+        ->whereNumber('dish')
+        ->middleware('throttle:uploads')
+        ->name('dishes.image.store');
+
+    Route::delete('/dishes/{dish}/image', [DishImageController::class, 'destroy'])
+        ->whereNumber('dish')
+        ->middleware('throttle:writes')
+        ->name('dishes.image.destroy');
 
     // Orders: all endpoints require authentication
     Route::apiResource('orders', OrderController::class)

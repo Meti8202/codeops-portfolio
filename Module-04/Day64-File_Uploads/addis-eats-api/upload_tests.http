@@ -1,0 +1,159 @@
+@baseUrl = http://127.0.0.1:8000/api/v1
+@token = REPLACE_WITH_MANAGER_TOKEN
+@dish = 1
+
+### 01 valid JPEG — expect 201
+POST {{baseUrl}}/dishes/{{dish}}/image
+Authorization: Bearer {{token}}
+Accept: application/json
+Content-Type: multipart/form-data; boundary=UploadBoundary
+
+--UploadBoundary
+Content-Disposition: form-data; name="image"; filename="valid-jpeg.jpg"
+Content-Type: image/jpeg
+
+@./uploads/valid-jpeg.jpg
+--UploadBoundary--
+
+### 02 valid PNG — expect 201
+POST {{baseUrl}}/dishes/{{dish}}/image
+Authorization: Bearer {{token}}
+Accept: application/json
+Content-Type: multipart/form-data; boundary=UploadBoundary
+
+--UploadBoundary
+Content-Disposition: form-data; name="image"; filename="valid-png.png"
+Content-Type: image/png
+
+@./uploads/valid-png.png
+--UploadBoundary--
+
+### 03 valid WebP — expect 201
+POST {{baseUrl}}/dishes/{{dish}}/image
+Authorization: Bearer {{token}}
+Accept: application/json
+Content-Type: multipart/form-data; boundary=UploadBoundary
+
+--UploadBoundary
+Content-Disposition: form-data; name="image"; filename="valid-webp.webp"
+Content-Type: image/webp
+
+@./uploads/valid-webp.webp
+--UploadBoundary--
+
+### 04 valid JPEG 2 — expect 201
+POST {{baseUrl}}/dishes/{{dish}}/image
+Authorization: Bearer {{token}}
+Accept: application/json
+Content-Type: multipart/form-data; boundary=UploadBoundary
+
+--UploadBoundary
+Content-Disposition: form-data; name="image"; filename="valid-jpeg-2.jpg"
+Content-Type: image/jpeg
+
+@./uploads/valid-jpeg-2.jpg
+--UploadBoundary--
+
+### 05 oversized — expect 422
+POST {{baseUrl}}/dishes/{{dish}}/image
+Authorization: Bearer {{token}}
+Accept: application/json
+Content-Type: multipart/form-data; boundary=UploadBoundary
+
+--UploadBoundary
+Content-Disposition: form-data; name="image"; filename="oversized.jpg"
+Content-Type: image/jpeg
+
+@./uploads/oversized.jpg
+--UploadBoundary--
+
+### 06 renamed PHP — expect 422
+POST {{baseUrl}}/dishes/{{dish}}/image
+Authorization: Bearer {{token}}
+Accept: application/json
+Content-Type: multipart/form-data; boundary=UploadBoundary
+
+--UploadBoundary
+Content-Disposition: form-data; name="image"; filename="renamed-php.jpg"
+Content-Type: image/jpeg
+
+@./uploads/renamed-php.jpg
+--UploadBoundary--
+
+### 07 zero byte — expect 422
+POST {{baseUrl}}/dishes/{{dish}}/image
+Authorization: Bearer {{token}}
+Accept: application/json
+Content-Type: multipart/form-data; boundary=UploadBoundary
+
+--UploadBoundary
+Content-Disposition: form-data; name="image"; filename="zero-byte.jpg"
+Content-Type: image/jpeg
+
+@./uploads/zero-byte.jpg
+--UploadBoundary--
+
+### 08 tiny dimensions — expect 422
+POST {{baseUrl}}/dishes/{{dish}}/image
+Authorization: Bearer {{token}}
+Accept: application/json
+Content-Type: multipart/form-data; boundary=UploadBoundary
+
+--UploadBoundary
+Content-Disposition: form-data; name="image"; filename="tiny.jpg"
+Content-Type: image/jpeg
+
+@./uploads/tiny.jpg
+--UploadBoundary--
+
+### 09 too wide — expect 422
+POST {{baseUrl}}/dishes/{{dish}}/image
+Authorization: Bearer {{token}}
+Accept: application/json
+Content-Type: multipart/form-data; boundary=UploadBoundary
+
+--UploadBoundary
+Content-Disposition: form-data; name="image"; filename="too-wide.jpg"
+Content-Type: image/jpeg
+
+@./uploads/too-wide.jpg
+--UploadBoundary--
+
+### 10 wrong type — expect 422
+POST {{baseUrl}}/dishes/{{dish}}/image
+Authorization: Bearer {{token}}
+Accept: application/json
+Content-Type: multipart/form-data; boundary=UploadBoundary
+
+--UploadBoundary
+Content-Disposition: form-data; name="image"; filename="wrong-type.txt"
+Content-Type: text/plain
+
+@./uploads/wrong-type.txt
+--UploadBoundary--
+
+### 11 valid PNG 2 — expect 201
+POST {{baseUrl}}/dishes/{{dish}}/image
+Authorization: Bearer {{token}}
+Accept: application/json
+Content-Type: multipart/form-data; boundary=UploadBoundary
+
+--UploadBoundary
+Content-Disposition: form-data; name="image"; filename="valid-png-2.png"
+Content-Type: image/png
+
+@./uploads/valid-png-2.png
+--UploadBoundary--
+
+### 12 valid WebP 2 — expect 201
+POST {{baseUrl}}/dishes/{{dish}}/image
+Authorization: Bearer {{token}}
+Accept: application/json
+Content-Type: multipart/form-data; boundary=UploadBoundary
+
+--UploadBoundary
+Content-Disposition: form-data; name="image"; filename="valid-webp-2.webp"
+Content-Type: image/webp
+
+@./uploads/valid-webp-2.webp
+--UploadBoundary--

@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Facades\Storage;
 
 class Dish extends Model
 {
@@ -17,6 +18,9 @@ class Dish extends Model
         'cost_price',
         'is_fasting',
         'area',
+        'image_path',
+        'image_original_name',
+        'image_bytes',
     ];
 
     protected function casts(): array
@@ -25,7 +29,17 @@ class Dish extends Model
             'is_fasting' => 'boolean',
             'price' => 'integer',
             'cost_price' => 'integer',
+            'image_bytes' => 'integer',
         ];
+    }
+
+    protected static function booted(): void
+    {
+        // This project currently hard-deletes dishes (SoftDeletes is not used).
+        // Remove their entire image directory when the model is deleted.
+        static::deleting(function (Dish $dish): void {
+            Storage::disk('public')->deleteDirectory("dishes/{$dish->id}");
+        });
     }
 
     public function restaurantDetails(): BelongsTo
