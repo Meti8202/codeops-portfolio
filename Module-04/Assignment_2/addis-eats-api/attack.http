@@ -1,0 +1,165 @@
+@baseUrl = http://127.0.0.1:8000/api/v1
+@token = REPLACE_WITH_YOUR_OWN_TEST_TOKEN
+
+### 01 BOLA: own/foreign order probe (replace IDs with your own seeded IDs)
+GET {{baseUrl}}/orders/1
+Authorization: Bearer {{token}}
+Accept: application/json
+
+### 02 Mass assignment: role must not be accepted during registration
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+Accept: application/json
+
+{"name":"Security Probe","email":"security-probe@example.test","telebirr_number":"0912345678","password":"Password123!","password_confirmation":"Password123!","role":"manager"}
+
+### 03 SQL injection as a bound filter value
+GET {{baseUrl}}/dishes?area=Bole%27%20OR%20%271%27%3D%271
+Accept: application/json
+
+### 04 SQL injection attempt through sort identifier
+GET {{baseUrl}}/dishes?sort=name%20DESC%3B%20DROP%20TABLE%20orders
+Accept: application/json
+
+### 05 Oversized pagination
+GET {{baseUrl}}/dishes?per_page=999999
+Accept: application/json
+
+### 06 XSS payload is data, not executable code
+POST {{baseUrl}}/restaurants
+Authorization: Bearer {{token}}
+Content-Type: application/json
+Accept: application/json
+
+{"name":"<script>alert(1)</script>","slug":"xss-probe","area":"Bole","phone":"0912345678"}
+
+### 07 Unauthenticated private order list
+GET {{baseUrl}}/orders
+Accept: application/json
+
+### 08 Missing resource
+GET {{baseUrl}}/orders/99999999
+Authorization: Bearer {{token}}
+Accept: application/json
+
+### 09 Read limiter probe: repeat this request until HTTP 429
+GET {{baseUrl}}/dishes
+Accept: application/json
+
+### 10 Write limiter probe: repeat with a valid manager token and valid payload until HTTP 429
+POST {{baseUrl}}/dishes
+Authorization: Bearer {{token}}
+Content-Type: application/json
+Accept: application/json
+
+{"name":"Probe Dish","restaurant":"Addis Kitchen","price":1000,"is_fasting":false,"area":"Bole"}
+
+### 11 Unapproved browser origin
+OPTIONS {{baseUrl}}/dishes
+Origin: https://attacker.example
+Access-Control-Request-Method: GET
+Access-Control-Request-Headers: authorization
+
+### 12 Approved browser origin
+OPTIONS {{baseUrl}}/dishes
+Origin: http://localhost:5173
+Access-Control-Request-Method: GET
+Access-Control-Request-Headers: authorization
+
+### 13 Registration extra privileged property
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+Accept: application/json
+
+{"name":"Probe Two","email":"security-probe-2@example.test","telebirr_number":"0912345679","password":"Password123!","password_confirmation":"Password123!","is_verified":true}
+
+### 14 Raw HTML string validation boundary
+POST {{baseUrl}}/restaurants
+Authorization: Bearer {{token}}
+Content-Type: application/json
+Accept: application/json
+
+{"name":"<b>Restaurant</b>","slug":"html-probe","area":"Bole","phone":"0912345678"}
+
+### 15 Invalid method
+PUT {{baseUrl}}/orders/1
+Authorization: Bearer {{token}}
+Accept: application/json
+
+### 16 Token required
+GET {{baseUrl}}/auth/me
+Accept: application/json
+
+### 17 Dish ID enumeration
+GET {{baseUrl}}/dishes/99999999
+Accept: application/json
+
+### 18 Restaurant ID enumeration
+GET {{baseUrl}}/restaurants/not-a-real-restaurant
+Accept: application/json
+
+### 19 Large page on restaurants
+GET {{baseUrl}}/restaurants?per_page=100000
+Accept: application/json
+
+### 20 Order status without required ability
+PATCH {{baseUrl}}/orders/1/status
+Authorization: Bearer {{token}}
+Content-Type: application/json
+Accept: application/json
+
+{"status":"delivered"}
+
+### 21 Request ID propagation
+GET {{baseUrl}}/dishes
+X-Request-Id: day63-security-probe
+Accept: application/json
+
+### 22 Response timing header
+GET {{baseUrl}}/dishes
+Accept: application/json
+
+### 23 Unsupported CORS origin
+OPTIONS {{baseUrl}}/orders
+Origin: https://evil.example
+Access-Control-Request-Method: GET
+
+### 24 Query string injection probe
+GET {{baseUrl}}/dishes?area=%27%20UNION%20SELECT%20*
+Accept: application/json
+
+### 25 Unexpected extra order property
+POST {{baseUrl}}/orders
+Authorization: Bearer {{token}}
+Content-Type: application/json
+Accept: application/json
+
+{"area":"Bole","driver_id":1,"status":"delivered","total":1,"items":[]}
+
+### 26 Invalid oversized name
+POST {{baseUrl}}/restaurants
+Authorization: Bearer {{token}}
+Content-Type: application/json
+Accept: application/json
+
+{"name":"{{ repeat 300 characters here }}","slug":"long-name-probe","area":"Bole"}
+
+### 27 Private order cache check
+GET {{baseUrl}}/orders
+Authorization: Bearer {{token}}
+Accept: application/json
+
+### 28 Attempt to access API with unsupported version
+GET /api/v0/orders HTTP/1.1
+Host: 127.0.0.1:8000
+
+### 29 CORS preflight asks for unapproved header
+OPTIONS {{baseUrl}}/dishes
+Origin: http://localhost:5173
+Access-Control-Request-Method: PATCH
+Access-Control-Request-Headers: x-admin-override
+
+### 30 Authenticated profile should not expose secrets
+GET {{baseUrl}}/auth/me
+Authorization: Bearer {{token}}
+Accept: application/json

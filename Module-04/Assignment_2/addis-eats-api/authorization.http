@@ -1,0 +1,146 @@
+@baseUrl = http://127.0.0.1:8000/api/v1
+@customerToken = paste-customer-token-here
+@driverToken = paste-driver-token-here
+@managerToken = paste-manager-token-here
+@ownOrderId = 1
+@foreignOrderId = 2
+@assignedOrderId = 3
+@unassignedOrderId = 4
+@dishId = 1
+@restaurantSlug = yod-abyssinia
+
+### Customer: own order is visible
+GET {{baseUrl}}/orders/{{ownOrderId}}
+Authorization: Bearer {{customerToken}}
+Accept: application/json
+
+### Customer: another customer's order must be hidden (404)
+GET {{baseUrl}}/orders/{{foreignOrderId}}
+Authorization: Bearer {{customerToken}}
+Accept: application/json
+
+### Customer: own placed order may be edited
+PATCH {{baseUrl}}/orders/{{ownOrderId}}
+Authorization: Bearer {{customerToken}}
+Content-Type: application/json
+Accept: application/json
+
+{"area":"Piassa"}
+
+### Customer: another customer's order cannot be edited (404)
+PATCH {{baseUrl}}/orders/{{foreignOrderId}}
+Authorization: Bearer {{customerToken}}
+Content-Type: application/json
+Accept: application/json
+
+{"area":"Piassa"}
+
+### Customer: cannot change delivery status
+PATCH {{baseUrl}}/orders/{{ownOrderId}}/status
+Authorization: Bearer {{customerToken}}
+Content-Type: application/json
+Accept: application/json
+
+{"status":"preparing"}
+
+### Customer: cannot create a dish
+POST {{baseUrl}}/dishes
+Authorization: Bearer {{customerToken}}
+Content-Type: application/json
+Accept: application/json
+
+{"name":"Probe Dish","restaurant":"Probe Restaurant","price":20000,"is_fasting":false,"area":"Bole"}
+
+### Customer: cannot update a dish
+PATCH {{baseUrl}}/dishes/{{dishId}}
+Authorization: Bearer {{customerToken}}
+Content-Type: application/json
+Accept: application/json
+
+{"name":"Unauthorized Update"}
+
+### Customer: cannot delete a dish
+DELETE {{baseUrl}}/dishes/{{dishId}}
+Authorization: Bearer {{customerToken}}
+Accept: application/json
+
+### Customer: cannot create a restaurant
+POST {{baseUrl}}/restaurants
+Authorization: Bearer {{customerToken}}
+Content-Type: application/json
+Accept: application/json
+
+{"name":"Probe Restaurant","slug":"probe-restaurant","area":"Bole","phone":"0912345678"}
+
+### Customer: cannot update a restaurant
+PATCH {{baseUrl}}/restaurants/{{restaurantSlug}}
+Authorization: Bearer {{customerToken}}
+Content-Type: application/json
+Accept: application/json
+
+{"name":"Unauthorized Restaurant Update"}
+
+### Customer: cannot delete a restaurant
+DELETE {{baseUrl}}/restaurants/{{restaurantSlug}}
+Authorization: Bearer {{customerToken}}
+Accept: application/json
+
+### Driver: assigned order is visible
+GET {{baseUrl}}/orders/{{assignedOrderId}}
+Authorization: Bearer {{driverToken}}
+Accept: application/json
+
+### Driver: unassigned order is hidden (404)
+GET {{baseUrl}}/orders/{{unassignedOrderId}}
+Authorization: Bearer {{driverToken}}
+Accept: application/json
+
+### Driver: assigned order status may be updated
+PATCH {{baseUrl}}/orders/{{assignedOrderId}}/status
+Authorization: Bearer {{driverToken}}
+Content-Type: application/json
+Accept: application/json
+
+{"status":"preparing"}
+
+### Driver: another driver's order status is hidden (404)
+PATCH {{baseUrl}}/orders/{{unassignedOrderId}}/status
+Authorization: Bearer {{driverToken}}
+Content-Type: application/json
+Accept: application/json
+
+{"status":"preparing"}
+
+### Driver: cannot create an order
+POST {{baseUrl}}/orders
+Authorization: Bearer {{driverToken}}
+Content-Type: application/json
+Accept: application/json
+
+{"area":"Bole","phone":"0912345678","items":[{"dish_id":1,"quantity":1}]}
+
+### Driver: cannot update a dish
+PATCH {{baseUrl}}/dishes/{{dishId}}
+Authorization: Bearer {{driverToken}}
+Content-Type: application/json
+Accept: application/json
+
+{"name":"Driver Update"}
+
+### Manager: can see a customer's order
+GET {{baseUrl}}/orders/{{foreignOrderId}}
+Authorization: Bearer {{managerToken}}
+Accept: application/json
+
+### Manager: can update a dish
+PATCH {{baseUrl}}/dishes/{{dishId}}
+Authorization: Bearer {{managerToken}}
+Content-Type: application/json
+Accept: application/json
+
+{"name":"Manager Approved Update"}
+
+### Manager: can see the complete order list
+GET {{baseUrl}}/orders
+Authorization: Bearer {{managerToken}}
+Accept: application/json
