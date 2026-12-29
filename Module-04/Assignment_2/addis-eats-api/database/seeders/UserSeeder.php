@@ -2,7 +2,7 @@
 
 namespace Database\Seeders;
 
-use App\Domain\Role;
+use App\Enum\UserRole;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 
@@ -16,7 +16,7 @@ class UserSeeder extends Seeder
                 'name' => 'Abebe Customer',
                 'telebirr_number' => '0911111111',
                 'password' => 'password',
-                'role' => Role::Customer,
+                'role' => UserRole::Customer,
             ]
         );
 
@@ -26,7 +26,7 @@ class UserSeeder extends Seeder
                 'name' => 'Almaz Customer',
                 'telebirr_number' => '0922222222',
                 'password' => 'password',
-                'role' => Role::Customer,
+                'role' => UserRole::Customer,
             ]
         );
 
@@ -36,7 +36,7 @@ class UserSeeder extends Seeder
                 'name' => 'Kebede Customer',
                 'telebirr_number' => '0933333333',
                 'password' => 'password',
-                'role' => Role::Customer,
+                'role' => UserRole::Customer,
             ]
         );
 
@@ -46,7 +46,8 @@ class UserSeeder extends Seeder
                 'name' => 'Addis Eats Driver',
                 'telebirr_number' => '0955555555',
                 'password' => 'password',
-                'role' => Role::Driver,
+                'role' => UserRole::RestaurantOwner,
+                'restaurant_id' => \App\Models\Restaurant::query()->value('id'),
             ]
         );
 
@@ -56,7 +57,7 @@ class UserSeeder extends Seeder
                 'name' => 'Restaurant Manager',
                 'telebirr_number' => '0944444444',
                 'password' => 'password',
-                'role' => Role::Manager,
+                'role' => UserRole::Admin,
             ]
         );
     }

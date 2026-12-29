@@ -4,6 +4,7 @@ namespace App\Http\Requests\V1;
 
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use App\Models\Restaurant;
 
 class StoreDishRequest extends FormRequest
 {
@@ -14,6 +15,13 @@ class StoreDishRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
+        $routeRestaurant = $this->route('restaurant');
+        if ($routeRestaurant instanceof Restaurant) {
+            $this->merge(['restaurant_id' => $routeRestaurant->id, 'restaurant' => $routeRestaurant->name]);
+        } elseif (! $this->filled('restaurant_id') && is_string($this->input('restaurant'))) {
+            $restaurantId = Restaurant::query()->where('name', trim($this->input('restaurant')))->value('id');
+            if ($restaurantId) $this->merge(['restaurant_id' => $restaurantId]);
+        }
         $this->merge([
             'name' => is_string($this->input('name'))
                 ? trim($this->input('name'))
@@ -34,6 +42,7 @@ class StoreDishRequest extends FormRequest
         return [
             'name' => ['required', 'string', 'max:120'],
             'restaurant' => ['required', 'string', 'max:120'],
+            'restaurant_id' => ['required', 'integer', 'exists:restaurants,id'],
             'price' => ['required', 'integer', 'min:1', 'max:1000000'],
             'is_fasting' => ['required', 'boolean'],
             'area' => [

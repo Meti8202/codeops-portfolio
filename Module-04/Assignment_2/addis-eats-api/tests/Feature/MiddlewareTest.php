@@ -1,6 +1,6 @@
 <?php
 
-use App\Domain\Role;
+use App\Enum\UserRole;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\RateLimiter;
@@ -23,7 +23,7 @@ test('an incoming request id is reused', function () {
 
 test('the 31st authenticated write is rate limited', function () {
     $user = User::factory()->create([
-        'role' => Role::Customer,
+        'role' => UserRole::Customer,
     ]);
 
     RateLimiter::clear('user:' . $user->id);

@@ -2,78 +2,24 @@
 
 namespace App\Policies;
 
-use App\Domain\OrderStatus;
-use App\Domain\Role;
+use App\Enum\UserRole;
 use App\Models\Order;
 use App\Models\User;
-use Illuminate\Auth\Access\Response;
 
 class OrderPolicy
 {
-    /**
-     * Managers may perform every order action.
-     * Return null for everyone else so the specific policy method runs.
-     */
-    public function before(User $user, string $ability): ?bool
+    public function viewAny(User $user): bool { return true; }
+    public function view(User $user, Order $order): bool
     {
-        return $user->role === Role::Manager ? true : null;
+        return $user->role === UserRole::Admin
+            || ($user->role === UserRole::Customer && $order->user_id === $user->id)
+            || ($user->role === UserRole::RestaurantOwner && $user->restaurant_id !== null && (int) $order->restaurant_id === (int) $user->restaurant_id);
     }
-
-    public function viewAny(User $user): bool
+    public function create(User $user): bool { return $user->role === UserRole::Customer; }
+    public function update(User $user, Order $order): bool
     {
-        return true;
+        return $user->role === UserRole::Admin
+            || ($user->role === UserRole::RestaurantOwner && (int) $order->restaurant_id === (int) $user->restaurant_id);
     }
-
-    public function view(User $user, Order $order): Response
-    {
-        return $user->id === $order->user_id
-            || $user->id === $order->driver_id
-            ? Response::allow()
-            : Response::denyAsNotFound();
-    }
-
-    public function create(User $user): bool
-    {
-        return $user->role === Role::Customer;
-    }
-
-    public function update(User $user, Order $order): Response
-    {
-        if ($user->id !== $order->user_id) {
-            return Response::denyAsNotFound();
-        }
-
-        if ($user->role !== Role::Customer || $order->status !== OrderStatus::Placed) {
-            return Response::deny('Only the owner may edit an order while it is still placed.');
-        }
-
-        return Response::allow();
-    }
-
-    public function delete(User $user, Order $order): bool
-    {
-        return false;
-    }
-
-    public function updateStatus(User $user, Order $order): Response
-    {
-        return $user->role === Role::Driver && $user->id === $order->driver_id
-            ? Response::allow()
-            : Response::denyAsNotFound();
-    }
-
-    public function cancel(User $user, Order $order): Response
-    {
-        if ($user->id !== $order->user_id) {
-            return Response::denyAsNotFound();
-        }
-
-        if ($order->status !== OrderStatus::Placed) {
-            return Response::deny(
-                'An order can only be cancelled before it is prepared.'
-            );
-        }
-
-        return Response::allow();
-    }
+    public function updateStatus(User $user, Order $order): bool { return $this->update($user, $order); }
 }

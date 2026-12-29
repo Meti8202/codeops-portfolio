@@ -2,10 +2,9 @@
 
 namespace Tests\Feature\Api\V1;
 
-use App\Domain\OrderStatus;
-use App\Domain\Role;
+use App\Enum\UserRole;
 use App\Models\Dish;
-use App\Models\Order;
+use App\Models\Restaurant;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
@@ -15,240 +14,64 @@ class AuthorizationTest extends TestCase
 {
     use RefreshDatabase;
 
-    private function user(Role $role): User
+    public function test_dish_reads_are_public_and_writes_require_authentication(): void
     {
-        return User::factory()->create([
-            'role' => $role,
-        ]);
+        $this->getJson('/api/v1/dishes')->assertOk();
+        $this->postJson('/api/v1/dishes', [])->assertUnauthorized();
     }
 
-    private function orderFor(User $customer, ?User $driver = null): Order
+    public function test_registration_cannot_self_assign_admin_role(): void
     {
-        return Order::create([
-            'user_id' => $customer->id,
-            'driver_id' => $driver?->id,
-            'area' => 'Bole',
-            'status' => OrderStatus::Placed,
-            'subtotal' => 20000,
-            'delivery_fee' => 4500,
-            'total' => 24500,
+        $response = $this->postJson('/api/v1/auth/register', [
+            'name' => 'Test Customer', 'email' => 'customer@example.com',
+            'telebirr_number' => '0912345678',
+            'password' => 'Password123!', 'password_confirmation' => 'Password123!',
+            'role' => 'admin',
         ]);
+        $response->assertCreated();
+        $this->assertDatabaseHas('users', ['email' => 'customer@example.com', 'role' => UserRole::Customer->value]);
     }
 
-    public function test_dish_reads_remain_public_but_writes_are_manager_only(): void
+    public function test_admin_can_create_update_and_delete_dishes(): void
     {
-        $this->getJson('/api/v1/dishes')
-            ->assertOk();
+        $restaurant = Restaurant::factory()->create();
+        Sanctum::actingAs(User::factory()->create(['role' => UserRole::Admin]), ['*']);
 
-        $customer = $this->user(Role::Customer);
-
-        Sanctum::actingAs($customer, ['*']);
-
-        $this->postJson('/api/v1/dishes', [
-            'name' => 'Test Dish',
-            'restaurant' => 'Test Restaurant',
-            'price' => 20000,
-            'is_fasting' => false,
-            'area' => 'Bole',
-        ])->assertForbidden();
-
-        $manager = $this->user(Role::Manager);
-
-        Sanctum::actingAs($manager, ['*']);
-
-        $this->postJson('/api/v1/dishes', [
-            'name' => 'Test Dish',
-            'restaurant' => 'Test Restaurant',
-            'price' => 20000,
-            'is_fasting' => false,
-            'area' => 'Bole',
+        $created = $this->postJson('/api/v1/dishes', [
+            'name' => 'Assignment Dish', 'restaurant' => $restaurant->name,
+            'restaurant_id' => $restaurant->id, 'price' => 2500,
+            'is_fasting' => false, 'area' => 'Bole',
         ])->assertCreated();
+        $id = $created->json('data.id');
+
+        $this->patchJson('/api/v1/dishes/'.$id, ['name' => 'Updated Assignment Dish'])->assertOk();
+        $this->deleteJson('/api/v1/dishes/'.$id)->assertNoContent();
     }
 
-    public function test_customer_order_list_contains_only_their_orders(): void
+    public function test_customer_cannot_modify_a_dish(): void
     {
-        $customer = $this->user(Role::Customer);
-        $other = $this->user(Role::Customer);
-
-        $own = $this->orderFor($customer);
-        $this->orderFor($other);
-
-        Sanctum::actingAs($customer, ['*']);
-
-        $response = $this->getJson('/api/v1/orders')
-            ->assertOk();
-
-        $visibleIds = collect($response->json('data'))
-            ->pluck('id')
-            ->all();
-
-        $this->assertSame([$own->id], $visibleIds);
+        $restaurant = Restaurant::factory()->create();
+        $dish = Dish::factory()->create(['restaurant_id' => $restaurant->id]);
+        Sanctum::actingAs(User::factory()->create(['role' => UserRole::Customer]));
+        $this->patchJson('/api/v1/dishes/'.$dish->id, ['name' => 'Changed'])->assertForbidden();
     }
 
-    public function test_driver_order_list_contains_only_assigned_orders(): void
+    public function test_restaurant_owner_cannot_modify_another_restaurants_dish(): void
     {
-        $driver = $this->user(Role::Driver);
-        $customer = $this->user(Role::Customer);
-        $otherDriver = $this->user(Role::Driver);
-
-        $assigned = $this->orderFor($customer, $driver);
-        $this->orderFor($customer, $otherDriver);
-
-        Sanctum::actingAs($driver, ['*']);
-
-        $response = $this->getJson('/api/v1/orders')
-            ->assertOk();
-
-        $visibleIds = collect($response->json('data'))
-            ->pluck('id')
-            ->all();
-
-        $this->assertSame([$assigned->id], $visibleIds);
+        $first = Restaurant::factory()->create();
+        $second = Restaurant::factory()->create();
+        $dish = Dish::factory()->create(['restaurant_id' => $second->id]);
+        $owner = User::factory()->create(['role' => UserRole::RestaurantOwner, 'restaurant_id' => $first->id]);
+        Sanctum::actingAs($owner);
+        $this->patchJson('/api/v1/dishes/'.$dish->id, ['name' => 'Changed'])->assertForbidden();
     }
 
-    public function test_manager_can_list_all_orders(): void
+    public function test_restaurant_owner_can_update_own_restaurant_dish(): void
     {
-        $manager = $this->user(Role::Manager);
-        $first = $this->user(Role::Customer);
-        $second = $this->user(Role::Customer);
-
-        $a = $this->orderFor($first);
-        $b = $this->orderFor($second);
-
-        Sanctum::actingAs($manager, ['*']);
-
-        $response = $this->getJson('/api/v1/orders')
-            ->assertOk();
-
-        $visibleIds = collect($response->json('data'))
-            ->pluck('id')
-            ->all();
-
-        $this->assertEqualsCanonicalizing(
-            [$a->id, $b->id],
-            $visibleIds
-        );
-    }
-
-    public function test_customer_can_view_own_order_but_not_another_customers_order(): void
-    {
-        $customer = $this->user(Role::Customer);
-        $other = $this->user(Role::Customer);
-
-        $own = $this->orderFor($customer);
-        $foreign = $this->orderFor($other);
-
-        Sanctum::actingAs($customer, ['*']);
-
-        $this->getJson('/api/v1/orders/' . $own->id)
-            ->assertOk();
-
-        $this->getJson('/api/v1/orders/' . $foreign->id)
-            ->assertNotFound();
-    }
-
-    public function test_customer_can_update_own_placed_order_only(): void
-    {
-        $customer = $this->user(Role::Customer);
-        $other = $this->user(Role::Customer);
-
-        $own = $this->orderFor($customer);
-        $foreign = $this->orderFor($other);
-
-        Sanctum::actingAs($customer, ['*']);
-
-        $this->patchJson('/api/v1/orders/' . $own->id, [
-            'area' => 'Piassa',
-        ])->assertOk();
-
-        $this->patchJson('/api/v1/orders/' . $foreign->id, [
-            'area' => 'Piassa',
-        ])->assertNotFound();
-
-        $own->update([
-            'status' => OrderStatus::Preparing,
-        ]);
-
-        $this->patchJson('/api/v1/orders/' . $own->id, [
-            'area' => 'Bole',
-        ])->assertForbidden();
-    }
-
-    public function test_only_assigned_driver_or_manager_can_update_order_status(): void
-    {
-        $customer = $this->user(Role::Customer);
-        $driver = $this->user(Role::Driver);
-        $otherDriver = $this->user(Role::Driver);
-
-        $order = $this->orderFor($customer, $driver);
-
-        Sanctum::actingAs($otherDriver, ['*']);
-
-        $this->patchJson('/api/v1/orders/' . $order->id . '/status', [
-            'status' => 'preparing',
-        ])->assertNotFound();
-
-        Sanctum::actingAs($driver, ['*']);
-
-        $this->patchJson('/api/v1/orders/' . $order->id . '/status', [
-            'status' => 'preparing',
-        ])
-            ->assertOk()
-            ->assertJsonPath('data.status', 'preparing');
-    }
-
-    public function test_manager_can_update_dishes(): void
-    {
-        $manager = $this->user(Role::Manager);
-        $dish = Dish::factory()->create();
-
-        Sanctum::actingAs($manager, ['*']);
-
-        $this->patchJson('/api/v1/dishes/' . $dish->id, [
-            'name' => 'Updated Dish',
-        ])->assertOk();
-    }
-
-    public function test_narrow_token_ability_does_not_grant_write_access(): void
-    {
-        $customer = $this->user(Role::Customer);
-
-        $token = $customer->createToken(
-            'read-only',
-            ['orders:read']
-        )->plainTextToken;
-
-        $this->withToken($token)
-            ->postJson('/api/v1/orders', [])
-            ->assertForbidden();
-
-        $this->assertFalse($customer->tokenCan('orders:write'));
-    }
-
-    public function test_order_cancellation_hides_foreign_orders_and_explains_wrong_status(): void
-    {
-        $customer = $this->user(Role::Customer);
-        $other = $this->user(Role::Customer);
-
-        $own = $this->orderFor($customer);
-        $foreign = $this->orderFor($other);
-
-        Sanctum::actingAs($customer, ['*']);
-
-        $this->postJson('/api/v1/orders/' . $foreign->id . '/cancellation')
-            ->assertNotFound();
-
-        $own->update([
-            'status' => OrderStatus::Preparing,
-        ]);
-
-        $this->postJson('/api/v1/orders/' . $own->id . '/cancellation')
-            ->assertForbidden();
-    }
-
-    public function test_unauthenticated_order_requests_are_rejected(): void
-    {
-        $this->getJson('/api/v1/orders')
-            ->assertUnauthorized();
+        $restaurant = Restaurant::factory()->create();
+        $dish = Dish::factory()->create(['restaurant_id' => $restaurant->id]);
+        $owner = User::factory()->create(['role' => UserRole::RestaurantOwner, 'restaurant_id' => $restaurant->id]);
+        Sanctum::actingAs($owner);
+        $this->patchJson('/api/v1/dishes/'.$dish->id, ['name' => 'Updated dish'])->assertOk();
     }
 }

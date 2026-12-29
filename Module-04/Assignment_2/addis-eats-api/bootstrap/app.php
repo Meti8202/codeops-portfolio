@@ -1,6 +1,7 @@
 <?php
 
 use App\Exceptions\OutsideZoneException;
+use App\Exceptions\DomainConflictException;
 use App\Http\Middleware\ForceJsonResponse;
 use App\Http\Middleware\LogApiRequest;
 use App\Http\Middleware\RequestId;
@@ -172,6 +173,11 @@ return Application::configure(basePath: dirname(__DIR__))
                 'The HTTP method is not allowed for this route.',
                 405
             );
+        });
+
+        $exceptions->render(function (DomainConflictException $e, Request $request) {
+            if (! $request->is('api/*')) return null;
+            return response()->json(['error' => ['code' => $e->errorCode, 'message' => $e->getMessage()]], 409);
         });
 
         // Orders outside the delivery zone

@@ -83,12 +83,13 @@ class RestaurantDishController extends Controller
      */
     public function store(StoreDishRequest $request, Restaurant $restaurant)
     {
-        $this->authorize('create', Dish::class);
+        $this->authorize('create', [Dish::class, $restaurant->id]);
 
         $validated = $request->validated();
         $dish = $restaurant->dishes()->create([
             ...$validated,
             'restaurant' => $restaurant->name,
+            'restaurant_id' => $restaurant->id,
         ]);
 
         return ApiResponse::created(new DishResource($dish), route('v1.dishes.show', $dish));

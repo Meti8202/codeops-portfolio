@@ -4,7 +4,7 @@ namespace App\Notifications\Concerns;
 
 use App\Models\Order;
 use App\Models\User;
-use App\Domain\Role;
+use App\Enum\UserRole;
 use DateTime;
 use Illuminate\Bus\Queueable;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -48,7 +48,7 @@ abstract class QueuedOrderNotification extends Notification implements \Illumina
         ];
 
         $isCustomer = $notifiable instanceof User
-            && $notifiable->role === Role::Customer;
+            && $notifiable->role === UserRole::Customer;
 
         if (
             $notifiable instanceof User

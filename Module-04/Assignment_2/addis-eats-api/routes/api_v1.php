@@ -93,13 +93,10 @@ Route::middleware('auth:sanctum')->group(function () {
 
     // Orders: all endpoints require authentication
     Route::apiResource('orders', OrderController::class)
-        ->only(['index', 'store', 'show', 'update'])
+        ->only(['index', 'store', 'show'])
         ->where(['order' => '[0-9]+'])
         ->middlewareFor(['index', 'show'], 'throttle:reads')
-        ->middlewareFor(
-            ['store', 'update'],
-            ['throttle:writes', 'abilities:orders:write']
-        );
+        ->middlewareFor('store', ['throttle:writes', 'abilities:orders:write']);
 
     // Update order status
     Route::patch('/orders/{order}/status', OrderStatusController::class)
@@ -109,18 +106,6 @@ Route::middleware('auth:sanctum')->group(function () {
             'abilities:orders:status',
         ])
         ->name('orders.status');
-
-    // Cancel an order
-    Route::post('/orders/{order}/cancellation', [
-        OrderController::class,
-        'cancel',
-    ])
-        ->whereNumber('order')
-        ->middleware([
-            'throttle:writes',
-            'abilities:orders:cancel',
-        ])
-        ->name('orders.cancel');
 
     // Restaurant write endpoints
     Route::apiResource('restaurants', RestaurantController::class)
@@ -141,3 +126,8 @@ Route::middleware('auth:sanctum')->group(function () {
         ])
         ->middlewareFor('store', 'throttle:writes');
 });
+
+// Signed TeleBirr payment callback (not protected by user-token auth).
+Route::post('/payments/webhook', [\App\Http\Controllers\Api\V1\PaymentWebhookController::class, '__invoke'])
+    ->middleware(['throttle:writes', \App\Http\Middleware\VerifyPaymentWebhookSignature::class])
+    ->name('payments.webhook');

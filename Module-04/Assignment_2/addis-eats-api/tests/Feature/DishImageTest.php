@@ -1,6 +1,6 @@
 <?php
 
-use App\Domain\Role;
+use App\Enum\UserRole;
 use App\Models\Dish;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -13,7 +13,7 @@ uses(RefreshDatabase::class);
 
 function managerForDishImages(): User
 {
-    $manager = User::factory()->create(['role' => Role::Manager]);
+    $manager = User::factory()->create(['role' => UserRole::Admin]);
     Sanctum::actingAs($manager, ['*']);
 
     return $manager;

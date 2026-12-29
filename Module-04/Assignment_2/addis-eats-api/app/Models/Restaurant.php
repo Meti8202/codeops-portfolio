@@ -9,25 +9,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class Restaurant extends Model
 {
     use HasFactory;
-
-    protected $fillable = [
-        'name',
-        'slug',
-        'area',
-        'phone',
-    ];
-
-    public function dishes(): HasMany
-    {
-        return $this->hasMany(
-            Dish::class,
-            'restaurant',
-            'name'
-        );
-    }
-
-    public function getRouteKeyName(): string
-    {
-        return 'slug';
-    }
+    protected $fillable = ['name', 'slug', 'area', 'phone'];
+    public function dishes(): HasMany { return $this->hasMany(Dish::class); }
+    public function getRouteKeyName(): string { return 'slug'; }
 }

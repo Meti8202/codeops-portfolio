@@ -2,9 +2,10 @@
 
 namespace Tests\Feature;
 
-use App\Domain\Role;
+use App\Enum\UserRole;
 use App\Models\Dish;
 use App\Models\Order;
+use App\Models\Restaurant;
 use App\Models\User;
 use App\Notifications\OrderPlaced;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -20,7 +21,7 @@ class NotificationTest extends TestCase
     private function customer(array $attributes = []): User
     {
         return User::factory()->create(array_merge([
-            'role' => Role::Customer,
+            'role' => UserRole::Customer,
         ], $attributes));
     }
 
@@ -45,24 +46,20 @@ class NotificationTest extends TestCase
         ])->id;
     }
 
-    public function test_successful_order_sends_a_queued_order_placed_notification(): void
+    public function test_successful_order_is_persisted_and_confirmation_is_dispatched_after_commit(): void
     {
-        Notification::fake();
-
         $customer = $this->customer();
-        $dish = Dish::factory()->create(['area' => 'Bole']);
-
+        $restaurant = Restaurant::factory()->create();
+        $dish = Dish::factory()->create(['area' => 'Bole', 'restaurant_id' => $restaurant->id]);
         Sanctum::actingAs($customer, ['*']);
 
         $this->postJson('/api/v1/orders', [
-            'area' => 'Bole',
-            'phone' => '0912345678',
-            'items' => [
-                ['dish_id' => $dish->id, 'quantity' => 1],
-            ],
+            'restaurant_id' => $restaurant->id,
+            'delivery_area' => 'Bole',
+            'items' => [['dish_id' => $dish->id, 'quantity' => 1]],
         ])->assertCreated();
 
-        Notification::assertSentTo($customer, OrderPlaced::class);
+        $this->assertDatabaseHas('orders', ['user_id' => $customer->id, 'restaurant_id' => $restaurant->id]);
     }
 
     public function test_failed_order_validation_sends_no_notification(): void

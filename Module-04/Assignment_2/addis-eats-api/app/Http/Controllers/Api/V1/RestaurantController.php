@@ -2,162 +2,40 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Actions\Restaurants\CreateRestaurantAction;
+use App\Actions\Restaurants\DeleteRestaurantAction;
+use App\Actions\Restaurants\UpdateRestaurantAction;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\V1\StoreRestaurantRequest;
 use App\Http\Requests\V1\UpdateRestaurantRequest;
 use App\Http\Resources\RestaurantResource;
 use App\Http\Responses\ApiResponse;
 use App\Models\Restaurant;
+use App\Queries\ListRestaurantsQuery;
+use App\Queries\ShowRestaurantQuery;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 
 class RestaurantController extends Controller
 {
-    public function __construct()
+    public function index(Request $request, ListRestaurantsQuery $query) { return RestaurantResource::collection($query->execute($request)); }
+    public function show(Request $request, Restaurant $restaurant, ShowRestaurantQuery $query): JsonResponse { return ApiResponse::ok(new RestaurantResource($query->execute($restaurant, $request))); }
+    public function store(StoreRestaurantRequest $request, CreateRestaurantAction $action): JsonResponse
     {
-        $this->authorizeResource(Restaurant::class, 'restaurant', ['except' => ['index', 'show']]);
-    }
-
-    private const SORTABLE = ['name', 'area', 'created_at'];
-
-    private const PER_PAGE_DEFAULT = 15;
-
-    private const PER_PAGE_MAX = 100;
-
-    private function sortColumn(Request $request): string
-    {
-        $sort = $request->string('sort', 'name')->toString();
-        $column = ltrim($sort, '-');
-
-        return in_array($column, self::SORTABLE, true) ? $column : 'name';
-    }
-
-    private function sortDirection(Request $request): string
-    {
-        return str_starts_with(
-            $request->string('sort', 'name')->toString(),
-            '-'
-        ) ? 'desc' : 'asc';
-    }
-
-    /**
-     * List restaurants
-     *
-     * @group Restaurants
-     *
-     * @queryParam area string Filter by delivery area. Example: Bole
-     * @queryParam include string Set to dishes to include each restaurant's dishes. Example: dishes
-     * @queryParam sort string Sort by name, area or created_at; prefix - for descending. Example: name
-     * @queryParam page integer Page number. Example: 1
-     * @queryParam per_page integer Results per page; maximum 100. Example: 15
-     *
-     * @response 200 {"data":[{"id":1,"name":"Addis Kitchen","slug":"addis-kitchen","area":"Bole","dishes_count":3}],"links":{},"meta":{}}
-     */
-    public function index(Request $request)
-    {
-        $perPage = min(
-            $request->integer('per_page', self::PER_PAGE_DEFAULT) ?: self::PER_PAGE_DEFAULT,
-            self::PER_PAGE_MAX,
-        );
-
-        $restaurants = Restaurant::query()
-            ->withCount('dishes')
-            ->when(
-                $request->filled('area'),
-                fn ($q) => $q->where('area', $request->query('area'))
-            )
-            ->when(
-                $request->query('include') === 'dishes',
-                fn ($q) => $q->with('dishes')
-            )
-            ->orderBy(
-                $this->sortColumn($request),
-                $this->sortDirection($request)
-            )
-            ->paginate($perPage)
-            ->withQueryString();
-
-        return RestaurantResource::collection($restaurants);
-    }
-
-    /**
-     * Show a restaurant
-     *
-     * @group Restaurants
-     *
-     * @urlParam restaurant string required Restaurant slug. Example: addis-kitchen
-     *
-     * @queryParam include string Set to dishes to include the restaurant's dishes. Example: dishes
-     *
-     * @response 200 {"data":{"id":1,"name":"Addis Kitchen","slug":"addis-kitchen","area":"Bole","dishes_count":3}}
-     * @response 404 {"error":{"code":"not_found","message":"The requested resource does not exist.","meta":{}}}
-     */
-    public function show(Request $request, Restaurant $restaurant)
-    {
-        $restaurant->loadCount('dishes');
-
-        if ($request->query('include') === 'dishes') {
-            $restaurant->load('dishes');
-        }
-
-        return ApiResponse::ok(new RestaurantResource($restaurant));
-    }
-
-    /**
-     * Create a restaurant
-     *
-     * @group Restaurants
-     *
-     * @bodyParam name string required Restaurant name. Example: Addis Kitchen
-     * @bodyParam slug string required Unique URL slug. Example: addis-kitchen
-     * @bodyParam area string required Delivery area. Example: Bole
-     * @bodyParam phone string Restaurant phone number. Example: 0911223344
-     *
-     * @response 201 {"data":{"id":1,"name":"Addis Kitchen","slug":"addis-kitchen","area":"Bole"}}
-     * @response 422 {"error":{"code":"validation_failed","message":"The given data was invalid.","meta":{}}}
-     */
-    public function store(StoreRestaurantRequest $request)
-    {
-        $restaurant = Restaurant::create($request->validated());
-        $restaurant->loadCount('dishes');
-
+        Gate::authorize('create', Restaurant::class);
+        $restaurant = $action->execute($request->validated());
         return ApiResponse::created(new RestaurantResource($restaurant), route('v1.restaurants.show', $restaurant));
     }
-
-    /**
-     * Update a restaurant
-     *
-     * @group Restaurants
-     *
-     * @urlParam restaurant string required Restaurant slug. Example: addis-kitchen
-     *
-     * @bodyParam name string Restaurant name. Example: Addis Kitchen
-     * @bodyParam slug string Unique URL slug. Example: addis-kitchen
-     * @bodyParam area string Delivery area. Example: Bole
-     * @bodyParam phone string Restaurant phone number. Example: 0911223344
-     *
-     * @response 200 {"data":{"id":1,"name":"Addis Kitchen","slug":"addis-kitchen","area":"Bole"}}
-     */
-    public function update(UpdateRestaurantRequest $request, Restaurant $restaurant)
+    public function update(UpdateRestaurantRequest $request, Restaurant $restaurant, UpdateRestaurantAction $action): JsonResponse
     {
-        $restaurant->update($request->validated());
-        $restaurant->loadCount('dishes');
-
-        return ApiResponse::ok(new RestaurantResource($restaurant));
+        Gate::authorize('update', $restaurant);
+        return ApiResponse::ok(new RestaurantResource($action->execute($restaurant, $request->validated())));
     }
-
-    /**
-     * Delete a restaurant
-     *
-     * @group Restaurants
-     *
-     * @urlParam restaurant string required Restaurant slug. Example: addis-kitchen
-     *
-     * @response 204
-     */
-    public function destroy(Restaurant $restaurant)
+    public function destroy(Restaurant $restaurant, DeleteRestaurantAction $action): JsonResponse
     {
-        $restaurant->delete();
-
+        Gate::authorize('delete', $restaurant);
+        $action->execute($restaurant);
         return ApiResponse::noContent();
     }
 }

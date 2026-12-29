@@ -35,4 +35,7 @@ return [
         ],
     ],
 
+    'telebirr' => [
+        'webhook_secret' => env('TELEBIRR_WEBHOOK_SECRET'),
+    ],
 ];

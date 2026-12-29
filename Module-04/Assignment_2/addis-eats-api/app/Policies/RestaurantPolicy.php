@@ -2,39 +2,18 @@
 
 namespace App\Policies;
 
-use App\Domain\Role;
+use App\Enum\UserRole;
 use App\Models\Restaurant;
 use App\Models\User;
 
 class RestaurantPolicy
 {
-    public function before(User $user, string $ability): ?bool
-    {
-        return $user->role === Role::Manager ? true : null;
-    }
-
-    public function viewAny(User $user): bool
-    {
-        return true;
-    }
-
-    public function view(User $user, Restaurant $restaurant): bool
-    {
-        return true;
-    }
-
-    public function create(User $user): bool
-    {
-        return false;
-    }
-
+    public function viewAny(User $user): bool { return true; }
+    public function view(User $user, Restaurant $restaurant): bool { return true; }
+    public function create(User $user): bool { return $user->role === UserRole::Admin; }
     public function update(User $user, Restaurant $restaurant): bool
     {
-        return false;
+        return $user->role === UserRole::Admin || ($user->role === UserRole::RestaurantOwner && (int) $user->restaurant_id === (int) $restaurant->id);
     }
-
-    public function delete(User $user, Restaurant $restaurant): bool
-    {
-        return false;
-    }
+    public function delete(User $user, Restaurant $restaurant): bool { return $this->update($user, $restaurant); }
 }
