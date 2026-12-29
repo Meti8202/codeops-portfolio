@@ -1,0 +1,90 @@
+<?php
+
+use App\Http\Controllers\Api\V1\AuthController;
+use App\Http\Controllers\Api\V1\DishController;
+use App\Http\Controllers\Api\V1\MenuController;
+use App\Http\Controllers\Api\V1\OrderController;
+use App\Http\Controllers\Api\V1\OrderStatusController;
+use App\Http\Controllers\Api\V1\RestaurantController;
+use App\Http\Controllers\Api\V1\RestaurantDishController;
+use Illuminate\Support\Facades\Route;
+
+// Authentication: public registration and login
+Route::middleware('throttle:auth')->group(function () {
+    Route::post('/auth/register', [AuthController::class, 'register']);
+    Route::post('/auth/login', [AuthController::class, 'login']);
+});
+
+// Public dish endpoints
+Route::apiResource('dishes', DishController::class)
+    ->only(['index', 'show'])
+    ->where(['dish' => '[0-9]+']);
+
+// Public menu
+Route::get('/menu', [MenuController::class, 'index']);
+
+// Public restaurant read endpoints
+Route::apiResource('restaurants', RestaurantController::class)
+    ->parameters(['restaurants' => 'restaurant'])
+    ->only(['index', 'show'])
+    ->where(['restaurant' => '[A-Za-z0-9-]+']);
+
+// Public nested restaurant dish listing
+Route::apiResource('restaurants.dishes', RestaurantDishController::class)
+    ->only(['index'])
+    ->where([
+        'restaurant' => '[A-Za-z0-9-]+',
+        'dish' => '[0-9]+',
+    ]);
+
+// Protected endpoints
+Route::middleware('auth:sanctum')->group(function () {
+
+    // Current authenticated user
+    Route::get('/auth/me', [AuthController::class, 'me'])
+        ->name('me');
+
+    // Token refresh and logout
+    Route::post('/auth/refresh', [AuthController::class, 'refresh'])
+        ->middleware('throttle:auth');
+
+    Route::post('/auth/logout', [AuthController::class, 'logout']);
+
+    // Dish write endpoints
+    Route::apiResource('dishes', DishController::class)
+        ->only(['store', 'update', 'destroy'])
+        ->where(['dish' => '[0-9]+'])
+        ->middlewareFor(['store', 'update', 'destroy'], 'throttle:writes');
+
+    // Orders: all endpoints require authentication
+    Route::apiResource('orders', OrderController::class)
+        ->only(['index', 'store', 'show', 'update'])
+        ->where(['order' => '[0-9]+'])
+        ->middlewareFor(['store', 'update'], ['throttle:writes', 'abilities:orders:write']);
+
+    Route::patch('/orders/{order}/status', OrderStatusController::class)
+        ->whereNumber('order')
+        ->middleware(['throttle:writes', 'abilities:orders:status'])
+        ->name('orders.status');
+
+    Route::post('/orders/{order}/cancellation', [OrderController::class, 'cancel'])
+        ->whereNumber('order')
+        ->middleware(['throttle:writes', 'abilities:orders:cancel'])
+        ->name('orders.cancel');
+
+    // Restaurant write endpoints
+    Route::apiResource('restaurants', RestaurantController::class)
+        ->parameters(['restaurants' => 'restaurant'])
+        ->only(['store', 'update', 'destroy'])
+        ->where(['restaurant' => '[A-Za-z0-9-]+'])
+        ->middlewareFor(['store', 'update', 'destroy'], 'throttle:writes');
+
+    // Nested restaurant dish creation
+    Route::apiResource('restaurants.dishes', RestaurantDishController::class)
+        ->only(['store'])
+        ->where([
+            'restaurant' => '[A-Za-z0-9-]+',
+            'dish' => '[0-9]+',
+        ])
+        ->middlewareFor('store', 'throttle:writes');
+});

@@ -1,0 +1,64 @@
+name: Menu
+description: ''
+endpoints:
+  -
+    custom: []
+    httpMethods:
+      - GET
+    uri: api/v1/menu
+    metadata:
+      custom: []
+      groupName: Menu
+      groupDescription: ''
+      subgroup: ''
+      subgroupDescription: ''
+      title: 'Get the affordable menu'
+      description: ''
+      authenticated: false
+      deprecated: false
+    headers:
+      Content-Type: application/json
+      Accept: application/json
+    urlParameters: []
+    cleanUrlParameters: []
+    queryParameters:
+      area:
+        custom: []
+        name: area
+        description: 'Delivery area.'
+        required: false
+        example: Bole
+        type: string
+        enumValues: []
+        exampleWasSpecified: true
+        nullable: false
+        deprecated: false
+      budget:
+        custom: []
+        name: budget
+        description: 'Maximum budget in santim.'
+        required: false
+        example: 100000
+        type: integer
+        enumValues: []
+        exampleWasSpecified: true
+        nullable: false
+        deprecated: false
+    cleanQueryParameters:
+      area: Bole
+      budget: 100000
+    bodyParameters: []
+    cleanBodyParameters: []
+    fileParameters: []
+    responses:
+      -
+        custom: []
+        status: 200
+        content: '{"data":[]}'
+        headers: []
+        description: ''
+    responseFields: []
+    auth: []
+    controller: null
+    method: null
+    route: null
