@@ -5,6 +5,7 @@ use App\Http\Middleware\ForceJsonResponse;
 use App\Http\Middleware\LogApiRequest;
 use App\Http\Middleware\RequestId;
 use App\Http\Middleware\ResponseTime;
+use App\Http\Middleware\SecurityHeaders;
 use App\Http\Responses\ApiResponse;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Auth\AuthenticationException;
@@ -25,9 +26,9 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
-        web: __DIR__.'/../routes/web.php',
-        api: __DIR__.'/../routes/api.php',
-        commands: __DIR__.'/../routes/console.php',
+        web: __DIR__ . '/../routes/web.php',
+        api: __DIR__ . '/../routes/api.php',
+        commands: __DIR__ . '/../routes/console.php',
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware) {
@@ -45,6 +46,8 @@ return Application::configure(basePath: dirname(__DIR__))
             append: [
                 ResponseTime::class,
                 LogApiRequest::class,
+                SecurityHeaders::class,
+                'throttle:global',
             ]
         );
     })
@@ -102,7 +105,7 @@ return Application::configure(basePath: dirname(__DIR__))
             );
         });
 
-        // Authorization denials: keep forbidden and hidden-resource responses distinct.
+        // Authorization denials
         $exceptions->render(function (
             AuthorizationException $e,
             Request $request

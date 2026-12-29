@@ -15,19 +15,22 @@ Route::middleware('throttle:auth')->group(function () {
     Route::post('/auth/login', [AuthController::class, 'login']);
 });
 
-// Public dish endpoints
+// Public dish read endpoints
 Route::apiResource('dishes', DishController::class)
     ->only(['index', 'show'])
-    ->where(['dish' => '[0-9]+']);
+    ->where(['dish' => '[0-9]+'])
+    ->middlewareFor(['index', 'show'], 'throttle:reads');
 
 // Public menu
-Route::get('/menu', [MenuController::class, 'index']);
+Route::get('/menu', [MenuController::class, 'index'])
+    ->middleware('throttle:reads');
 
 // Public restaurant read endpoints
 Route::apiResource('restaurants', RestaurantController::class)
     ->parameters(['restaurants' => 'restaurant'])
     ->only(['index', 'show'])
-    ->where(['restaurant' => '[A-Za-z0-9-]+']);
+    ->where(['restaurant' => '[A-Za-z0-9-]+'])
+    ->middlewareFor(['index', 'show'], 'throttle:reads');
 
 // Public nested restaurant dish listing
 Route::apiResource('restaurants.dishes', RestaurantDishController::class)
@@ -35,13 +38,15 @@ Route::apiResource('restaurants.dishes', RestaurantDishController::class)
     ->where([
         'restaurant' => '[A-Za-z0-9-]+',
         'dish' => '[0-9]+',
-    ]);
+    ])
+    ->middlewareFor('index', 'throttle:reads');
 
 // Protected endpoints
 Route::middleware('auth:sanctum')->group(function () {
 
     // Current authenticated user
     Route::get('/auth/me', [AuthController::class, 'me'])
+        ->middleware('throttle:reads')
         ->name('me');
 
     // Token refresh and logout
@@ -54,22 +59,40 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::apiResource('dishes', DishController::class)
         ->only(['store', 'update', 'destroy'])
         ->where(['dish' => '[0-9]+'])
-        ->middlewareFor(['store', 'update', 'destroy'], 'throttle:writes');
+        ->middlewareFor(
+            ['store', 'update', 'destroy'],
+            'throttle:writes'
+        );
 
     // Orders: all endpoints require authentication
     Route::apiResource('orders', OrderController::class)
         ->only(['index', 'store', 'show', 'update'])
         ->where(['order' => '[0-9]+'])
-        ->middlewareFor(['store', 'update'], ['throttle:writes', 'abilities:orders:write']);
+        ->middlewareFor(['index', 'show'], 'throttle:reads')
+        ->middlewareFor(
+            ['store', 'update'],
+            ['throttle:writes', 'abilities:orders:write']
+        );
 
+    // Update order status
     Route::patch('/orders/{order}/status', OrderStatusController::class)
         ->whereNumber('order')
-        ->middleware(['throttle:writes', 'abilities:orders:status'])
+        ->middleware([
+            'throttle:writes',
+            'abilities:orders:status',
+        ])
         ->name('orders.status');
 
-    Route::post('/orders/{order}/cancellation', [OrderController::class, 'cancel'])
+    // Cancel an order
+    Route::post('/orders/{order}/cancellation', [
+        OrderController::class,
+        'cancel',
+    ])
         ->whereNumber('order')
-        ->middleware(['throttle:writes', 'abilities:orders:cancel'])
+        ->middleware([
+            'throttle:writes',
+            'abilities:orders:cancel',
+        ])
         ->name('orders.cancel');
 
     // Restaurant write endpoints
@@ -77,7 +100,10 @@ Route::middleware('auth:sanctum')->group(function () {
         ->parameters(['restaurants' => 'restaurant'])
         ->only(['store', 'update', 'destroy'])
         ->where(['restaurant' => '[A-Za-z0-9-]+'])
-        ->middlewareFor(['store', 'update', 'destroy'], 'throttle:writes');
+        ->middlewareFor(
+            ['store', 'update', 'destroy'],
+            'throttle:writes'
+        );
 
     // Nested restaurant dish creation
     Route::apiResource('restaurants.dishes', RestaurantDishController::class)
