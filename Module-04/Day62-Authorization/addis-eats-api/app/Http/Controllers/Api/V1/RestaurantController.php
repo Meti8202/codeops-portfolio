@@ -12,6 +12,11 @@ use Illuminate\Http\Request;
 
 class RestaurantController extends Controller
 {
+    public function __construct()
+    {
+        $this->authorizeResource(Restaurant::class, 'restaurant', ['except' => ['index', 'show']]);
+    }
+
     private const SORTABLE = ['name', 'area', 'created_at'];
 
     private const PER_PAGE_DEFAULT = 15;

@@ -4,6 +4,7 @@ use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\DishController;
 use App\Http\Controllers\Api\V1\MenuController;
 use App\Http\Controllers\Api\V1\OrderController;
+use App\Http\Controllers\Api\V1\OrderStatusController;
 use App\Http\Controllers\Api\V1\RestaurantController;
 use App\Http\Controllers\Api\V1\RestaurantDishController;
 use Illuminate\Support\Facades\Route;
@@ -57,9 +58,19 @@ Route::middleware('auth:sanctum')->group(function () {
 
     // Orders: all endpoints require authentication
     Route::apiResource('orders', OrderController::class)
-        ->only(['index', 'store', 'show'])
+        ->only(['index', 'store', 'show', 'update'])
         ->where(['order' => '[0-9]+'])
-        ->middlewareFor('store', 'throttle:writes');
+        ->middlewareFor(['store', 'update'], ['throttle:writes', 'abilities:orders:write']);
+
+    Route::patch('/orders/{order}/status', OrderStatusController::class)
+        ->whereNumber('order')
+        ->middleware(['throttle:writes', 'abilities:orders:status'])
+        ->name('orders.status');
+
+    Route::post('/orders/{order}/cancellation', [OrderController::class, 'cancel'])
+        ->whereNumber('order')
+        ->middleware(['throttle:writes', 'abilities:orders:cancel'])
+        ->name('orders.cancel');
 
     // Restaurant write endpoints
     Route::apiResource('restaurants', RestaurantController::class)

@@ -13,6 +13,11 @@ use Illuminate\Support\Facades\Log;
 
 class DishController extends Controller
 {
+    public function __construct()
+    {
+        $this->authorizeResource(Dish::class, 'dish', ['except' => ['index', 'show']]);
+    }
+
     private const SORTABLE = ['name', 'price', 'created_at'];
 
     private const PER_PAGE_DEFAULT = 15;

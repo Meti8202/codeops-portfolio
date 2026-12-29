@@ -173,7 +173,7 @@ INTRO,
         'placeholder' => '{YOUR_AUTH_KEY}',
 
         // Any extra authentication-related info for your users. Markdown and HTML are supported.
-        'extra_info' => 'Obtain a Sanctum bearer token by registering or logging in at `/api/v1/auth/register` or `/api/v1/auth/login`. Send it on protected requests in the `Authorization: Bearer YOUR_TOKEN` header. Tokens expire after one hour. Refreshing rotates and revokes the previous token; logging out revokes the current token. This API uses Sanctum personal access tokens, not JWTs.',
+        'extra_info' => 'Obtain a Sanctum bearer token by registering or logging in at `/api/v1/auth/register` or `/api/v1/auth/login`. Send it on protected requests in the `Authorization: Bearer YOUR_TOKEN` header. Tokens expire after one hour. Refreshing rotates and revokes the previous token; logging out revokes the current token. This API uses Sanctum personal access tokens, not JWTs. Order access is limited to the owner, assigned driver or manager; dish and restaurant writes are manager-only.',
     ],
 
     // Example requests for each endpoint will be shown in each of these languages.

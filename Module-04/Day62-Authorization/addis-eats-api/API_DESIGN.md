@@ -118,3 +118,27 @@ The following operations require authentication:
 - Creating, updating, and deleting restaurants.
 - Creating dishes under a restaurant.
 - Viewing the authenticated user's profile.
+
+
+## Authorization matrix (Day 62)
+
+| Endpoint | Anonymous | Customer | Driver | Manager |
+|---|---|---|---|---|
+| GET `/dishes`, `/restaurants` | Yes | Yes | Yes | Yes |
+| POST/PATCH/DELETE `/dishes` | No | No | No | Yes |
+| POST `/orders` | No | Yes | No | Yes |
+| GET `/orders` | No | Own only | Assigned only | All |
+| GET `/orders/{order}` | No | Own only | Assigned only | All |
+| PATCH `/orders/{order}` | No | Own, while placed | No | All |
+| PATCH `/orders/{order}/status` | No | No | Assigned only | All |
+| GET `/auth/me` | No | Yes | Yes | Yes |
+
+Every order detail is checked by `OrderPolicy`; every order list is constrained by
+`Order::visibleTo()` before pagination. Managers are granted access through each
+policy's `before()` method. Restaurant and dish writes are manager-only.
+A foreign order is deliberately reported as 404 on cancellation so its existence
+is not disclosed. A caller attempting to cancel their own order after preparation
+receives 403 with an actionable message.
+
+Sanctum token abilities (`orders:write`, `orders:status`, `orders:cancel`) narrow what one token may do; they never override a
+user's role or a policy. The first-party clients continue to receive `*`.

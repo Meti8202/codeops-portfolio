@@ -1,8 +1,10 @@
 <?php
 
+use App\Domain\Role;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\RateLimiter;
+use Laravel\Sanctum\Sanctum;
 
 uses(RefreshDatabase::class);
 
@@ -20,11 +22,13 @@ test('an incoming request id is reused', function () {
 });
 
 test('the 31st authenticated write is rate limited', function () {
-    $user = User::factory()->create();
+    $user = User::factory()->create([
+        'role' => Role::Customer,
+    ]);
 
-    RateLimiter::clear('user:'.$user->id);
+    RateLimiter::clear('user:' . $user->id);
 
-    $this->actingAs($user);
+    Sanctum::actingAs($user, ['*']);
 
     foreach (range(1, 30) as $i) {
         $this->postJson('/api/v1/orders', [])

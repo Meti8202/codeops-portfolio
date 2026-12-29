@@ -83,6 +83,8 @@ class RestaurantDishController extends Controller
      */
     public function store(StoreDishRequest $request, Restaurant $restaurant)
     {
+        $this->authorize('create', Dish::class);
+
         $validated = $request->validated();
         $dish = $restaurant->dishes()->create([
             ...$validated,

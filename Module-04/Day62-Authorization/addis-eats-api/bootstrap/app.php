@@ -6,7 +6,10 @@ use App\Http\Middleware\LogApiRequest;
 use App\Http\Middleware\RequestId;
 use App\Http\Middleware\ResponseTime;
 use App\Http\Responses\ApiResponse;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Auth\AuthenticationException;
+use Laravel\Sanctum\Http\Middleware\CheckAbilities;
+use Laravel\Sanctum\Http\Middleware\CheckForAnyAbility;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -29,6 +32,11 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware) {
         $middleware->append(RequestId::class);
+
+        $middleware->alias([
+            'abilities' => CheckAbilities::class,
+            'ability' => CheckForAnyAbility::class,
+        ]);
 
         $middleware->api(
             prepend: [
@@ -91,6 +99,26 @@ return Application::configure(basePath: dirname(__DIR__))
                 'unauthenticated',
                 'Authentication is required to access this resource.',
                 401
+            );
+        });
+
+        // Authorization denials: keep forbidden and hidden-resource responses distinct.
+        $exceptions->render(function (
+            AuthorizationException $e,
+            Request $request
+        ) {
+            if (! $request->is('api/*')) {
+                return null;
+            }
+
+            $status = $e->status() ?? 403;
+
+            return ApiResponse::error(
+                $status === 404 ? 'not_found' : 'forbidden',
+                $status === 404
+                    ? 'The requested resource does not exist.'
+                    : 'You are not allowed to perform this action.',
+                $status
             );
         });
 
