@@ -1,0 +1,95 @@
+@baseUrl = http://localhost:8000/api/v1
+@token = PASTE_TOKEN_FROM_LOGIN_OR_REGISTER_HERE
+
+### 1. Register (201; token returned once)
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+Accept: application/json
+
+{
+  "name": "Abebe Customer",
+  "email": "abebe@example.com",
+  "telebirr_number": "0912345678",
+  "password": "password123",
+  "password_confirmation": "password123"
+}
+
+### 2. Login (200; copy access_token into @token)
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+Accept: application/json
+
+{
+  "email": "abebe@example.com",
+  "password": "password123"
+}
+
+### 3. Invalid login (422; generic credentials message)
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+Accept: application/json
+
+{
+  "email": "abebe@example.com",
+  "password": "incorrect-password"
+}
+
+### 4. Authenticated profile (200)
+GET {{baseUrl}}/auth/me
+Accept: application/json
+Authorization: Bearer {{token}}
+
+### 5. Profile without token (401)
+GET {{baseUrl}}/auth/me
+Accept: application/json
+
+### 6. Refresh token (200; replace @token with returned token)
+POST {{baseUrl}}/auth/refresh
+Accept: application/json
+Authorization: Bearer {{token}}
+
+### 7. Try old token after refresh (401; use the OLD token here)
+GET {{baseUrl}}/auth/me
+Accept: application/json
+Authorization: Bearer {{token}}
+
+### 8. Logout (204; use the current token)
+POST {{baseUrl}}/auth/logout
+Accept: application/json
+Authorization: Bearer {{token}}
+
+### 9. Try token after logout (401)
+GET {{baseUrl}}/auth/me
+Accept: application/json
+Authorization: Bearer {{token}}
+
+### 10. Duplicate/invalid registration (422)
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+Accept: application/json
+
+{
+  "name": "Abebe Customer",
+  "email": "abebe@example.com",
+  "telebirr_number": "0912345678",
+  "password": "password123",
+  "password_confirmation": "password123"
+}
+
+### 11. Missing registration fields (422)
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+Accept: application/json
+
+{}
+
+### 12. Rate limit demonstration
+# Send this login request six times quickly from the same IP. The sixth should return 429.
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+Accept: application/json
+
+{
+  "email": "abebe@example.com",
+  "password": "wrong-password"
+}
