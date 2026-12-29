@@ -4,6 +4,8 @@ namespace App\Providers;
 
 use App\Domain\DeliveryRule;
 use App\Domain\PricingRule;
+use App\Models\Order;
+use App\Observers\OrderObserver;
 use Illuminate\Auth\Access\Response as AuthorizationResponse;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -21,6 +23,8 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        Order::observe(OrderObserver::class);
+
         RateLimiter::for('auth', function (Request $request) {
             return Limit::perMinute(5)->by($request->ip());
         });

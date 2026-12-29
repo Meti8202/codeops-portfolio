@@ -4,6 +4,7 @@ use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\DishController;
 use App\Http\Controllers\Api\V1\DishImageController;
 use App\Http\Controllers\Api\V1\MenuController;
+use App\Http\Controllers\Api\V1\NotificationController;
 use App\Http\Controllers\Api\V1\OrderController;
 use App\Http\Controllers\Api\V1\OrderStatusController;
 use App\Http\Controllers\Api\V1\RestaurantController;
@@ -44,6 +45,20 @@ Route::apiResource('restaurants.dishes', RestaurantDishController::class)
 
 // Protected endpoints
 Route::middleware('auth:sanctum')->group(function () {
+
+    // In-app notifications, always scoped to the authenticated user.
+    Route::get('/notifications/unread', [NotificationController::class, 'unread'])
+        ->middleware('throttle:reads')
+        ->name('notifications.unread');
+
+    Route::patch('/notifications/{notification}/read', [NotificationController::class, 'markRead'])
+        ->whereUuid('notification')
+        ->middleware('throttle:writes')
+        ->name('notifications.read');
+
+    Route::patch('/notifications/read-all', [NotificationController::class, 'markAllRead'])
+        ->middleware('throttle:writes')
+        ->name('notifications.read-all');
 
     // Current authenticated user
     Route::get('/auth/me', [AuthController::class, 'me'])

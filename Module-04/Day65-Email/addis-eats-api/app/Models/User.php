@@ -18,6 +18,7 @@ use Laravel\Sanctum\HasApiTokens;
     'password',
     'telebirr_number',
     'role',
+    'notification_preferences',
 ])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
@@ -31,7 +32,25 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'role' => Role::class,
+            'notification_preferences' => 'array',
         ];
+    }
+
+    /**
+     * Email is enabled by default; SMS is opt-in and disabled by default.
+     */
+    public function wants(string $category, string $channel): bool
+    {
+        $defaults = [
+            'order_updates' => ['mail' => true, 'sms' => false],
+            'account' => ['mail' => true, 'sms' => false],
+        ];
+
+        return (bool) data_get(
+            $this->notification_preferences,
+            $category.'.'.$channel,
+            $defaults[$category][$channel] ?? false
+        );
     }
 
     public function orders(): HasMany

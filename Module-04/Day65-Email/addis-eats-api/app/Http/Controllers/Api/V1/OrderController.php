@@ -10,6 +10,7 @@ use App\Http\Requests\V1\UpdateOrderRequest;
 use App\Http\Responses\ApiResponse;
 use App\Models\Dish;
 use App\Models\Order as EloquentOrder;
+use App\Notifications\OrderPlaced;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -90,6 +91,10 @@ class OrderController extends Controller
             return $order;
         });
 
+        // Dispatch only after the order and its lines have committed.
+        $order->load('items.dish', 'user');
+        $order->user?->notify(new OrderPlaced($order));
+
         Log::channel('api')->info('order.placed', [
             'order_id' => $order->id,
             'user_id' => $order->user_id,
@@ -127,6 +132,13 @@ class OrderController extends Controller
         $this->authorize('cancel', $order);
 
         $order->update(['status' => OrderStatus::Cancelled]);
+        $order->load('items.dish', 'user', 'driver');
+        $order->user?->notify(new \App\Notifications\OrderCancelled($order));
+        $order->driver?->notify(new \App\Notifications\OrderCancelled($order));
+        \App\Models\User::query()
+            ->where('role', \App\Domain\Role::Manager->value)
+            ->get()
+            ->each(fn ($manager) => $manager->notify(new \App\Notifications\OrderCancelled($order)));
 
         return ApiResponse::ok($order->refresh());
     }
